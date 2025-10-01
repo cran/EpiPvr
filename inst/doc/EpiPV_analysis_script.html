@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="R. Donnelly" />
+
+<meta name="date" content="2025-09-24" />
+
+<title>Using the EpiPvr package to analyse access period data</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Using the EpiPvr package to analyse access
+period data</h1>
+<h4 class="author">R. Donnelly</h4>
+<h4 class="date">2025-09-24</h4>
+
+
+
+<div id="r-markdown" class="section level2">
+<h2>R Markdown</h2>
+<p><strong>This vignette illustrates the analysis of access period
+datasets with the EpiPvr package.</strong> First for semi-persistently
+transmitted viruses and then for persistently transmitted viruses we use
+simulated AP datasets to demonstrate virus parameter estimation. This
+process leads to posterior distributions for viral parameters.</p>
+<p>In the EpiPvr package we also include a function for calculating the
+probability of a local epidemic for a single introduced inoculum. This
+function requires virus parameters and local parameters. We show how to
+take samples from the posterior distributions for the virus parameters
+(as outlined above) and to use them to calculate epidemic probability in
+local conditions.</p>
+<p>In practice, results from these stochastic functions will vary
+between runs because of random sampling. We fix a seed
+(<code>set.seed(123)</code>) at the start of this vignette to ensure
+reproducibility for CRAN checks.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>virus_type<span class="ot">=</span><span class="st">&#39;SPT&#39;</span> </span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>lsEst_in<span class="ot">=</span><span class="dv">40</span>; <span class="co"># upper bound on per insect survival in the experiment in days</span></span></code></pre></div>
+<p>Loading the example dataset for an SPT virus. See package
+documentation entry for the ap_data_sim_SPT dataset for explanation of
+the dataset columns which correspond to AP experiment structure.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">data</span>(<span class="st">&quot;ap_data_sim_SPT&quot;</span>, <span class="at">package =</span> <span class="st">&quot;EpiPvr&quot;</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(ap_data_sim_SPT)</span></code></pre></div>
+<pre><code>#&gt; $d_AAP
+#&gt;       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8]
+#&gt; T_vec    2    3  3.5    4  4.5    5    6    8
+#&gt; R_vec   30   30 30.0   30 30.0   30   30   30
+#&gt; I_vec   16   19 20.0   15 18.0   15   16   16
+#&gt; 
+#&gt; $d_IAP
+#&gt;              [,1]       [,2]  [,3]       [,4]       [,5] [,6]       [,7]
+#&gt; T_vec  0.08333333  0.1666667  0.25  0.3333333  0.4166667  0.5  0.6666667
+#&gt; R_vec 30.00000000 30.0000000 30.00 30.0000000 30.0000000 30.0 30.0000000
+#&gt; I_vec  4.00000000  6.0000000  9.00 13.0000000 13.0000000  8.0 14.0000000
+#&gt;             [,8] [,9]
+#&gt; T_vec  0.8333333    1
+#&gt; R_vec 30.0000000   30
+#&gt; I_vec 13.0000000   22
+#&gt; 
+#&gt; $d_durations
+#&gt;      [,1] [,2]
+#&gt; [1,]   -1    6
+#&gt; [2,]    4   -1
+#&gt; 
+#&gt; $d_vectorspp
+#&gt; [1] 20
+#&gt; 
+#&gt; $d_virusType
+#&gt; [1] &quot;SPT&quot;
+#&gt; 
+#&gt; attr(,&quot;alpha&quot;)
+#&gt; [1] 0.1
+#&gt; attr(,&quot;beta&quot;)
+#&gt; [1] 1
+#&gt; attr(,&quot;mu&quot;)
+#&gt; [1] 1</code></pre>
+<p><strong>We now run the estimate_virus_parameters_SPT function for
+viral parameter estimation</strong> from the SPT virus dataset. Note:
+For runtime reasons, CRAN runs a precomputed fit. To rerun the full
+analysis, set Sys.setenv(NOT_CRAN = “true”) before rebuilding the
+vignette.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">identical</span>(<span class="fu">Sys.getenv</span>(<span class="st">&quot;NOT_CRAN&quot;</span>), <span class="st">&quot;true&quot;</span>)) {</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>EVSPT_sim<span class="ot">=</span><span class="fu">estimate_virus_parameters_SPT</span>(ap_data_sim_SPT,lsEst_in,<span class="at">D_numPtsPdin=</span><span class="dv">1</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>                                        <span class="at">mcmcOptions=</span><span class="fu">c</span>(<span class="dv">4500</span>,<span class="dv">6000</span>),<span class="at">numChainsIn=</span><span class="dv">4</span>,<span class="at">mc.parallel=</span><span class="dv">0</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Load precomputed object for CRAN</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  EVSPT_sim <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">system.file</span>(<span class="st">&quot;extdata&quot;</span>, <span class="st">&quot;EVSPT_sim.rds&quot;</span>, <span class="at">package =</span> <span class="st">&quot;EpiPvr&quot;</span>))</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<pre><code>#&gt; 
+#&gt; SAMPLING FOR MODEL &#39;APmodel_SPT_virus&#39; NOW (CHAIN 1).
+#&gt; Chain 1: Rejecting initial value:
+#&gt; Chain 1:   Error evaluating the log probability at the initial value.
+#&gt; Chain 1: Exception: binomial_lpmf: Probability parameter is -9.29352e+12, but must be in the interval [0, 1] (in &#39;string&#39;, line 124, column 2 to column 73)
+#&gt; Chain 1: 
+#&gt; Chain 1: Gradient evaluation took 0.000146 seconds
+#&gt; Chain 1: 1000 transitions using 10 leapfrog steps per transition would take 1.46 seconds.
+#&gt; Chain 1: Adjust your expectations accordingly!
+#&gt; Chain 1: 
+#&gt; Chain 1: 
+#&gt; Chain 1: Iteration:    1 / 6000 [  0%]  (Warmup)
+#&gt; Chain 1: Iteration:  600 / 6000 [ 10%]  (Warmup)
+#&gt; Chain 1: Iteration: 1200 / 6000 [ 20%]  (Warmup)
+#&gt; Chain 1: Iteration: 1800 / 6000 [ 30%]  (Warmup)
+#&gt; Chain 1: Iteration: 2400 / 6000 [ 40%]  (Warmup)
+#&gt; Chain 1: Iteration: 3000 / 6000 [ 50%]  (Warmup)
+#&gt; Chain 1: Iteration: 3600 / 6000 [ 60%]  (Warmup)
+#&gt; Chain 1: Iteration: 4200 / 6000 [ 70%]  (Warmup)
+#&gt; Chain 1: Iteration: 4501 / 6000 [ 75%]  (Sampling)
+#&gt; Chain 1: Iteration: 5100 / 6000 [ 85%]  (Sampling)
+#&gt; Chain 1: Iteration: 5700 / 6000 [ 95%]  (Sampling)
+#&gt; Chain 1: Iteration: 6000 / 6000 [100%]  (Sampling)
+#&gt; Chain 1: 
+#&gt; Chain 1:  Elapsed Time: 1.408 seconds (Warm-up)
+#&gt; Chain 1:                0.514 seconds (Sampling)
+#&gt; Chain 1:                1.922 seconds (Total)
+#&gt; Chain 1: 
+#&gt; 
+#&gt; SAMPLING FOR MODEL &#39;APmodel_SPT_virus&#39; NOW (CHAIN 2).
+#&gt; Chain 2: 
+#&gt; Chain 2: Gradient evaluation took 3.7e-05 seconds
+#&gt; Chain 2: 1000 transitions using 10 leapfrog steps per transition would take 0.37 seconds.
+#&gt; Chain 2: Adjust your expectations accordingly!
+#&gt; Chain 2: 
+#&gt; Chain 2: 
+#&gt; Chain 2: Iteration:    1 / 6000 [  0%]  (Warmup)
+#&gt; Chain 2: Iteration:  600 / 6000 [ 10%]  (Warmup)
+#&gt; Chain 2: Iteration: 1200 / 6000 [ 20%]  (Warmup)
+#&gt; Chain 2: Iteration: 1800 / 6000 [ 30%]  (Warmup)
+#&gt; Chain 2: Iteration: 2400 / 6000 [ 40%]  (Warmup)
+#&gt; Chain 2: Iteration: 3000 / 6000 [ 50%]  (Warmup)
+#&gt; Chain 2: Iteration: 3600 / 6000 [ 60%]  (Warmup)
+#&gt; Chain 2: Iteration: 4200 / 6000 [ 70%]  (Warmup)
+#&gt; Chain 2: Iteration: 4501 / 6000 [ 75%]  (Sampling)
+#&gt; Chain 2: Iteration: 5100 / 6000 [ 85%]  (Sampling)
+#&gt; Chain 2: Iteration: 5700 / 6000 [ 95%]  (Sampling)
+#&gt; Chain 2: Iteration: 6000 / 6000 [100%]  (Sampling)
+#&gt; Chain 2: 
+#&gt; Chain 2:  Elapsed Time: 1.544 seconds (Warm-up)
+#&gt; Chain 2:                0.463 seconds (Sampling)
+#&gt; Chain 2:                2.007 seconds (Total)
+#&gt; Chain 2: 
+#&gt; 
+#&gt; SAMPLING FOR MODEL &#39;APmodel_SPT_virus&#39; NOW (CHAIN 3).
+#&gt; Chain 3: 
+#&gt; Chain 3: Gradient evaluation took 7.1e-05 seconds
+#&gt; Chain 3: 1000 transitions using 10 leapfrog steps per transition would take 0.71 seconds.
+#&gt; Chain 3: Adjust your expectations accordingly!
+#&gt; Chain 3: 
+#&gt; Chain 3: 
+#&gt; Chain 3: Iteration:    1 / 6000 [  0%]  (Warmup)
+#&gt; Chain 3: Iteration:  600 / 6000 [ 10%]  (Warmup)
+#&gt; Chain 3: Iteration: 1200 / 6000 [ 20%]  (Warmup)
+#&gt; Chain 3: Iteration: 1800 / 6000 [ 30%]  (Warmup)
+#&gt; Chain 3: Iteration: 2400 / 6000 [ 40%]  (Warmup)
+#&gt; Chain 3: Iteration: 3000 / 6000 [ 50%]  (Warmup)
+#&gt; Chain 3: Iteration: 3600 / 6000 [ 60%]  (Warmup)
+#&gt; Chain 3: Iteration: 4200 / 6000 [ 70%]  (Warmup)
+#&gt; Chain 3: Iteration: 4501 / 6000 [ 75%]  (Sampling)
+#&gt; Chain 3: Iteration: 5100 / 6000 [ 85%]  (Sampling)
+#&gt; Chain 3: Iteration: 5700 / 6000 [ 95%]  (Sampling)
+#&gt; Chain 3: Iteration: 6000 / 6000 [100%]  (Sampling)
+#&gt; Chain 3: 
+#&gt; Chain 3:  Elapsed Time: 1.537 seconds (Warm-up)
+#&gt; Chain 3:                0.615 seconds (Sampling)
+#&gt; Chain 3:                2.152 seconds (Total)
+#&gt; Chain 3: 
+#&gt; 
+#&gt; SAMPLING FOR MODEL &#39;APmodel_SPT_virus&#39; NOW (CHAIN 4).
+#&gt; Chain 4: Rejecting initial value:
+#&gt; Chain 4:   Log probability evaluates to log(0), i.e. negative infinity.
+#&gt; Chain 4:   Stan can&#39;t start sampling from this initial value.
+#&gt; Chain 4: 
+#&gt; Chain 4: Gradient evaluation took 3.7e-05 seconds
+#&gt; Chain 4: 1000 transitions using 10 leapfrog steps per transition would take 0.37 seconds.
+#&gt; Chain 4: Adjust your expectations accordingly!
+#&gt; Chain 4: 
+#&gt; Chain 4: 
+#&gt; Chain 4: Iteration:    1 / 6000 [  0%]  (Warmup)
+#&gt; Chain 4: Iteration:  600 / 6000 [ 10%]  (Warmup)
+#&gt; Chain 4: Iteration: 1200 / 6000 [ 20%]  (Warmup)
+#&gt; Chain 4: Iteration: 1800 / 6000 [ 30%]  (Warmup)
+#&gt; Chain 4: Iteration: 2400 / 6000 [ 40%]  (Warmup)
+#&gt; Chain 4: Iteration: 3000 / 6000 [ 50%]  (Warmup)
+#&gt; Chain 4: Iteration: 3600 / 6000 [ 60%]  (Warmup)
+#&gt; Chain 4: Iteration: 4200 / 6000 [ 70%]  (Warmup)
+#&gt; Chain 4: Iteration: 4501 / 6000 [ 75%]  (Sampling)
+#&gt; Chain 4: Iteration: 5100 / 6000 [ 85%]  (Sampling)
+#&gt; Chain 4: Iteration: 5700 / 6000 [ 95%]  (Sampling)
+#&gt; Chain 4: Iteration: 6000 / 6000 [100%]  (Sampling)
+#&gt; Chain 4: 
+#&gt; Chain 4:  Elapsed Time: 1.381 seconds (Warm-up)
+#&gt; Chain 4:                0.408 seconds (Sampling)
+#&gt; Chain 4:                1.789 seconds (Total)
+#&gt; Chain 4:</code></pre>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>target<span class="ot">=</span>EVSPT_sim<span class="sc">$</span>array1 <span class="co"># fixing the first output array, contains the sample Markov chains</span></span></code></pre></div>
+<p>First of all, note the important message printed off by default to
+users of the estimate_virus_parameters_SPT and
+estimate_virus_parameters_PT functions. It is important that users
+recognise that they must evaluate the model fit as satisfactory before
+moving forward with and/or reporting parameter estimates.</p>
+<p>In the above, the MCMC sampler sends updates to the console
+(e.g. chain iteration progress). Warnings relating to the initial value
+are not a problem - provided that the chain settles down to smoothing
+successfully.</p>
+<p>Printing the dimensions and first parts of each of the seven output
+objects from estimate_virus_parameters_SPT:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># viewing output content</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">dim</span>(EVSPT_sim<span class="sc">$</span>array0))</span></code></pre></div>
+<pre><code>#&gt; [1] 1500    4    5</code></pre>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVSPT_sim<span class="sc">$</span>array0))</span></code></pre></div>
+<pre><code>#&gt; # A draws_array: 6 iterations, 4 chains, and 5 variables
+#&gt; , , variable = c1[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration     1     2     3     4
+#&gt;         1 0.043 0.045 0.042 0.044
+#&gt;         2 0.046 0.051 0.041 0.040
+#&gt;         3 0.046 0.051 0.047 0.039
+#&gt;         4 0.052 0.041 0.042 0.041
+#&gt;         5 0.047 0.050 0.044 0.043
+#&gt; 
+#&gt; , , variable = c3[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration   1   2   3   4
+#&gt;         1 1.6 1.5 2.0 2.2
+#&gt;         2 1.8 1.5 2.2 2.3
+#&gt;         3 1.9 1.5 1.7 2.3
+#&gt;         4 1.8 2.6 2.0 2.1
+#&gt;         5 1.9 1.3 2.0 1.8
+#&gt; 
+#&gt; , , variable = c2[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration    1    2    3    4
+#&gt;         1 3.09 1.45 1.41 0.71
+#&gt;         2 1.14 0.99 1.47 1.51
+#&gt;         3 0.62 1.07 0.71 1.33
+#&gt;         4 0.92 1.37 1.00 1.09
+#&gt;         5 1.51 0.55 1.18 1.02
+#&gt; 
+#&gt; , , variable = bD[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration   1   2   3   4
+#&gt;         1 107  83  59 335
+#&gt;         2 308 229 120 325
+#&gt;         3 350 168 239 276
+#&gt;         4 134 239 138 224
+#&gt;         5 106 139  33 329
+#&gt; 
+#&gt; # ... with 1 more iterations, and 1 more variables</code></pre>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">dim</span>(EVSPT_sim<span class="sc">$</span>array1))</span></code></pre></div>
+<pre><code>#&gt; [1] 1500    4    3</code></pre>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVSPT_sim<span class="sc">$</span>array1))</span></code></pre></div>
+<pre><code>#&gt; # A draws_array: 6 iterations, 4 chains, and 3 variables
+#&gt; , , variable = al[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration     1     2     3     4
+#&gt;         1 1.582 0.295 0.151 0.045
+#&gt;         2 0.125 0.124 0.148 0.150
+#&gt;         3 0.041 0.144 0.054 0.111
+#&gt;         4 0.091 0.108 0.077 0.086
+#&gt;         5 0.223 0.045 0.109 0.092
+#&gt; 
+#&gt; , , variable = be[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration    1    2    3    4
+#&gt;         1 0.14 0.32 0.80 1.52
+#&gt;         2 0.75 0.59 0.92 0.93
+#&gt;         3 1.28 0.56 1.07 1.08
+#&gt;         4 0.94 1.38 1.13 1.07
+#&gt;         5 0.61 0.83 0.97 0.85
+#&gt; 
+#&gt; , , variable = mu[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration    1    2    3    4
+#&gt;         1 1.50 1.15 1.25 0.66
+#&gt;         2 1.02 0.87 1.32 1.36
+#&gt;         3 0.58 0.93 0.65 1.22
+#&gt;         4 0.83 1.26 0.92 1.01
+#&gt;         5 1.29 0.50 1.07 0.93
+#&gt; 
+#&gt; # ... with 1 more iterations</code></pre>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">dim</span>(EVSPT_sim<span class="sc">$</span>array2))</span></code></pre></div>
+<pre><code>#&gt; [1] 44 10</code></pre>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVSPT_sim<span class="sc">$</span>array2))</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 6 × 10
+#&gt;   variable           mean  median      sd     mad      q5     q95  rhat ess_bulk
+#&gt;   &lt;chr&gt;             &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;
+#&gt; 1 c2[1]           1.23e+0 1.15e+0 5.20e-1 4.81e-1  0.549  2.20e+0  1.00    3133.
+#&gt; 2 c3[1]           1.95e+0 1.92e+0 3.50e-1 3.43e-1  1.42   2.57e+0  1.00    3696.
+#&gt; 3 c1[1]           4.44e-2 4.41e-2 4.24e-3 3.82e-3  0.0382 5.16e-2  1.00    2784.
+#&gt; 4 bD[1]           1.79e+2 1.78e+2 1.04e+2 1.34e+2 17.8    3.42e+2  1.00    4328.
+#&gt; 5 binPam_succA[1] 5.42e-1 5.45e-1 4.16e-2 4.12e-2  0.469  6.06e-1  1.00    4180.
+#&gt; 6 binPam_succA[2] 5.73e-1 5.73e-1 3.10e-2 3.10e-2  0.521  6.22e-1  1.00    4588.
+#&gt; # ℹ 1 more variable: ess_tail &lt;dbl&gt;</code></pre>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">length</span>(EVSPT_sim<span class="sc">$</span>array3))</span></code></pre></div>
+<pre><code>#&gt; [1] 4</code></pre>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVSPT_sim<span class="sc">$</span>array3))</span></code></pre></div>
+<pre><code>#&gt; $lenA
+#&gt; [1] 2.0 3.0 3.5 4.0 4.5 5.0 6.0 8.0
+#&gt; 
+#&gt; $propA
+#&gt; [1] 0.5333333 0.6333333 0.6666667 0.5000000 0.6000000 0.5000000 0.5333333
+#&gt; [8] 0.5333333
+#&gt; 
+#&gt; $simulLA
+#&gt; [1] 0.3333333 0.3666667 0.4000000 0.4000000 0.4000000 0.4000000 0.4000000
+#&gt; [8] 0.4000000
+#&gt; 
+#&gt; $simulUA
+#&gt; [1] 0.7333333 0.7666667 0.7666667 0.7666667 0.7666667 0.7666667 0.7666667
+#&gt; [8] 0.7666667</code></pre>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">length</span>(EVSPT_sim<span class="sc">$</span>array4))</span></code></pre></div>
+<pre><code>#&gt; [1] 4</code></pre>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVSPT_sim<span class="sc">$</span>array4))</span></code></pre></div>
+<pre><code>#&gt; $lenI
+#&gt; [1] 0.08333333 0.16666667 0.25000000 0.33333333 0.41666667 0.50000000 0.66666667
+#&gt; [8] 0.83333333 1.00000000
+#&gt; 
+#&gt; $propI
+#&gt; [1] 0.1333333 0.2000000 0.3000000 0.4333333 0.4333333 0.2666667 0.4666667
+#&gt; [8] 0.4333333 0.7333333
+#&gt; 
+#&gt; $simulLI
+#&gt; [1] 0.03333333 0.06666667 0.13333333 0.16666667 0.20000000 0.23333333 0.26666667
+#&gt; [8] 0.30000000 0.33333333
+#&gt; 
+#&gt; $simulUI
+#&gt; [1] 0.2666667 0.3666667 0.4666667 0.5333333 0.5666667 0.6000000 0.6666667
+#&gt; [8] 0.7000000 0.7000000</code></pre>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">length</span>(EVSPT_sim<span class="sc">$</span>array5))</span></code></pre></div>
+<pre><code>#&gt; [1] 2</code></pre>
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVSPT_sim<span class="sc">$</span>array5))</span></code></pre></div>
+<pre><code>#&gt; $bayesR2_mn
+#&gt; [1] 0.4025417 0.5997492
+#&gt; 
+#&gt; $bayesR2_sd
+#&gt; [1] 0.1060072 0.1250199</code></pre>
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">length</span>(EVSPT_sim<span class="sc">$</span>converge_results))</span></code></pre></div>
+<pre><code>#&gt; [1] 2</code></pre>
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVSPT_sim<span class="sc">$</span>converge_results))</span></code></pre></div>
+<pre><code>#&gt; $divergent_transitions
+#&gt; [1] 0
+#&gt; 
+#&gt; $max_treedepth_exceeded
+#&gt; [1] FALSE</code></pre>
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>runs<span class="ot">=</span><span class="fu">dim</span>(target)[<span class="dv">1</span>]</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>nChains<span class="ot">=</span><span class="fu">dim</span>(target)[<span class="dv">2</span>]</span></code></pre></div>
+<p><strong>estimate_virus_parameters_SPT function output and model
+fit</strong></p>
+<p>The above 7 objects that are returned from the
+estimate_virus_parameters_SPT function are briefly as follows: array 0
+and array 1 are the samples for estimated parameters. Array 0 includes
+the 3 fitted parameters of the model which are composite parameters and
+insect mortality as well as lp; array 1 is simply the viral parameters
+that we are chiefly interested in here (they are derived from the
+composite parameters). Array 2 contains summary statistics for a range
+of parameters. It is returned primarily for model diagnostics purposes:
+the columns rhat and ess_bullk can be checked if needed. Array 3 and
+array 4 contain forward simulation of the access period data (array 3 is
+the acquisition varying sub-assay, array 4 is the inoculation varying
+sub-assay). Array 5 contains Bayesian R2 values which users may wish to
+consult as measures of model fit (the first and second elements
+correspond to the acquisition and inoculation varying sub-assays
+respectively). Finally, converge_results provides values that confirm
+model convergence (there must be no divergent transitions, and no max
+tree depth exceeded instances).</p>
+<p>NOTE that these are returned to provide flexibility for users to
+examine model fit - but the absence of warnings that are printed to the
+console is itself indicative of model convergence. The warnings
+themselves can be checked with the warnings() command. Again this is not
+really necessary as rstan convergence warnings will print to console,
+but rechecking of warnings is here demonstrated for convenience.</p>
+<p>An important diagnostic step in Bayesian model fitting is inspecting
+pairs plots, which are particularly useful for visualising issues such
+as divergent transitions and correlations - these complement the
+explicit warnings of the stan sampler however which are the main port of
+call. These plots display relationships between model parameters and
+also include lp__, the log-posterior of the model, in addition bD
+represents the rate of insect mortality in the laboratory,# modelled
+here as a form of nuisance parameter (can theoretically influence the
+duration of the final IAP phase in assays - but not generally a focal
+model component). bD is assigned a uniform prior bounded by the minimum
+possible survival time (0.1h) and the maximum insect survival under
+natural conditions, as specified by the user (in days). Given this broad
+prior and the typically fixed durations of experiments, the posterior
+distribution of bD is expected to remain largely uninformative.</p>
+<div class="sourceCode" id="cb36"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">length</span>(<span class="fu">warnings</span>()) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="st">&quot;Warnings occurred during fitting; check convergence diagnostics.&quot;</span>)</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>We use mcmc_pairs from the bayesplot package to perform pair plots of
+parameters. Not displaying here to reduce runtime/size but can be run by
+user to visualise the output.</p>
+<p>Since we are satisfied with the model fits we proceed with the viral
+parameter estimates, which we now display alone as density plots. Not
+displaying here to reduce runtime/size but can be run by user to
+visualise the output.</p>
+<p>We can also plot that part of the function output concerning forward
+predictions of the assay data (based upon the parameter estimates). One
+can plot the original assay data (also included in the output) as well
+as the 95% credible interval. Plots confirm that the 95% credible
+interval is very good fit for the data.</p>
+<p><img src="data:image/png;base64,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" /><!-- --><img src="data:image/png;base64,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" /><!-- --></p>
+<p><strong>We now extract the parameter estimates for use in the
+calculation of local epidemic probability.</strong> The posterior
+distributions now have the form of matrices within a 3D array, third
+dimension is the parameter (dimensions: iterations x no. Markov-chains).
+We also prepare the local parameters.</p>
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># P EPIDEMIC inferences</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="co"># accessing the chains from estimate_virus_parameters</span></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="co"># VIRUS PARAMETERS</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a><span class="co"># convert from per hours to per day</span></span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>al_fits<span class="ot">=</span>target[,,<span class="fu">dimnames</span>(target)<span class="sc">$</span>variable<span class="sc">==</span><span class="st">&quot;al[1]&quot;</span>, drop <span class="ot">=</span> <span class="cn">TRUE</span>]<span class="sc">*</span><span class="dv">24</span></span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>be_fits<span class="ot">=</span>target[,,<span class="fu">dimnames</span>(target)<span class="sc">$</span>variable<span class="sc">==</span><span class="st">&quot;be[1]&quot;</span>, drop <span class="ot">=</span> <span class="cn">TRUE</span>]<span class="sc">*</span><span class="dv">24</span></span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>mu_fits<span class="ot">=</span>target[,,<span class="fu">dimnames</span>(target)<span class="sc">$</span>variable<span class="sc">==</span><span class="st">&quot;mu[1]&quot;</span>, drop <span class="ot">=</span> <span class="cn">TRUE</span>]<span class="sc">*</span><span class="dv">24</span></span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a><span class="co">#confirm there are no negative values</span></span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sum</span>((al_fits<span class="sc">&lt;</span><span class="dv">0</span>)))</span></code></pre></div>
+<pre><code>#&gt; [1] 0</code></pre>
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sum</span>((be_fits<span class="sc">&lt;</span><span class="dv">0</span>)))</span></code></pre></div>
+<pre><code>#&gt; [1] 0</code></pre>
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sum</span>((mu_fits<span class="sc">&lt;</span><span class="dv">0</span>)))</span></code></pre></div>
+<pre><code>#&gt; [1] 0</code></pre>
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># LOCAL PARAMETERS</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="co"># set the local parameters rates (per day)</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>thet_external <span class="ot">&lt;-</span> <span class="fl">0.45</span> <span class="co"># dispersal</span></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>r_external  <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">28</span> <span class="co"># roguing</span></span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>bf_external <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">14</span>  <span class="co"># vector mortality</span></span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>h_external <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">365</span>  <span class="co"># harvesting rate</span></span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>nu_pl_external <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">14</span>  <span class="co"># plant latent progression rate (1/plant latent period)</span></span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>localParams<span class="ot">=</span><span class="fu">c</span>(thet_external, r_external, h_external, bf_external, nu_pl_external)</span>
+<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a><span class="co"># generate p Epdemic results for given insect burden (per plant)</span></span>
+<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>numInsects<span class="ot">=</span><span class="dv">3</span></span></code></pre></div>
+<p>Typically if one wishes to convert the virus parameter estimates into
+epidemic probability estimates one would use all of the posterior
+samples. <em>In this vignette for simplicity however we only look at the
+last 10 posterior samples (runsPrag=10)</em>. Users alternatively may
+already have a set of virus parameter values they wish to calculate
+epidemic probability from - in which case they would typically just run
+the function for a single parameter set.</p>
+<div class="sourceCode" id="cb44"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>runsPrag<span class="ot">=</span><span class="dv">10</span> </span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a><span class="co"># initial guess for expected time in hours until next event - the function will use this </span></span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a><span class="co"># to work out efficient time step (optional, default = 0.1)</span></span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>interval_ind<span class="ot">=</span><span class="dv">1</span><span class="sc">/</span><span class="dv">10</span> <span class="co">#</span></span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a><span class="co"># initialising vectors for storing chain samples</span></span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a>result_vec_byPl <span class="ot">&lt;-</span> <span class="fu">array</span>(<span class="fu">rep</span>(<span class="dv">0</span>, runsPrag<span class="sc">*</span>nChains), <span class="at">dim=</span><span class="fu">c</span>(runsPrag,nChains))</span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a>result_vec_byIns <span class="ot">&lt;-</span> result_vec_byPl</span>
+<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-11"><a href="#cb44-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-12"><a href="#cb44-12" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">identical</span>(<span class="fu">Sys.getenv</span>(<span class="st">&quot;NOT_CRAN&quot;</span>), <span class="st">&quot;true&quot;</span>)) {</span>
+<span id="cb44-13"><a href="#cb44-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-14"><a href="#cb44-14" aria-hidden="true" tabindex="-1"></a><span class="co"># loop through MCMC chains to sample posterior distributions of virus parameters and </span></span>
+<span id="cb44-15"><a href="#cb44-15" aria-hidden="true" tabindex="-1"></a><span class="co"># calculate epidemic probability for a given vector abundance</span></span>
+<span id="cb44-16"><a href="#cb44-16" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (ggg <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>nChains){</span>
+<span id="cb44-17"><a href="#cb44-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">paste0</span>(<span class="st">&#39;nChains&#39;</span>,ggg))</span>
+<span id="cb44-18"><a href="#cb44-18" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (ppp <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>runsPrag) {</span>
+<span id="cb44-19"><a href="#cb44-19" aria-hidden="true" tabindex="-1"></a>    al_estim<span class="ot">=</span>al_fits[<span class="fu">nrow</span>(al_fits)<span class="sc">+</span><span class="dv">1</span><span class="sc">-</span>ppp,ggg]</span>
+<span id="cb44-20"><a href="#cb44-20" aria-hidden="true" tabindex="-1"></a>    be_estim<span class="ot">=</span>be_fits[<span class="fu">nrow</span>(al_fits)<span class="sc">+</span><span class="dv">1</span><span class="sc">-</span>ppp,ggg]</span>
+<span id="cb44-21"><a href="#cb44-21" aria-hidden="true" tabindex="-1"></a>    mu_estim<span class="ot">=</span>mu_fits[<span class="fu">nrow</span>(al_fits)<span class="sc">+</span><span class="dv">1</span><span class="sc">-</span>ppp,ggg]</span>
+<span id="cb44-22"><a href="#cb44-22" aria-hidden="true" tabindex="-1"></a>    virusParams<span class="ot">=</span><span class="fu">c</span>(al_estim,be_estim,mu_estim)</span>
+<span id="cb44-23"><a href="#cb44-23" aria-hidden="true" tabindex="-1"></a>    <span class="co"># returns vector of epidemic probabilities for different inoculum states (see ms)</span></span>
+<span id="cb44-24"><a href="#cb44-24" aria-hidden="true" tabindex="-1"></a>    numVars <span class="ot">&lt;-</span> ((numInsects<span class="sc">+</span><span class="dv">1</span>)<span class="sc">*</span><span class="dv">3</span>)<span class="sc">-</span><span class="dv">1</span>  <span class="co"># insects per plant number no. inoculum states</span></span>
+<span id="cb44-25"><a href="#cb44-25" aria-hidden="true" tabindex="-1"></a>    qm_out<span class="ot">=</span><span class="fu">calculate_epidemic_probability</span>(numInsects,interval_ind,localParams,virusParams)</span>
+<span id="cb44-26"><a href="#cb44-26" aria-hidden="true" tabindex="-1"></a>    result_vec_byPl[ppp,ggg]<span class="ot">=</span>qm_out[<span class="dv">1</span>]  <span class="co"># storing epi prob for state: inoculum=single infected plant</span></span>
+<span id="cb44-27"><a href="#cb44-27" aria-hidden="true" tabindex="-1"></a>    result_vec_byIns[ppp,ggg]<span class="ot">=</span>qm_out[(numVars<span class="sc">-</span>(numInsects<span class="dv">-1</span>))]  <span class="co"># storing for state: single infected insect</span></span>
+<span id="cb44-28"><a href="#cb44-28" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb44-29"><a href="#cb44-29" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb44-30"><a href="#cb44-30" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb44-31"><a href="#cb44-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-32"><a href="#cb44-32" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb44-33"><a href="#cb44-33" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Load precomputed object for CRAN</span></span>
+<span id="cb44-34"><a href="#cb44-34" aria-hidden="true" tabindex="-1"></a>  result_vec_byPl <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">system.file</span>(<span class="st">&quot;extdata&quot;</span>, <span class="st">&quot;result_vec_byPl.rds&quot;</span>, <span class="at">package =</span> <span class="st">&quot;EpiPvr&quot;</span>))</span>
+<span id="cb44-35"><a href="#cb44-35" aria-hidden="true" tabindex="-1"></a>  result_vec_byIns <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">system.file</span>(<span class="st">&quot;extdata&quot;</span>, <span class="st">&quot;result_vec_byIns.rds&quot;</span>, <span class="at">package =</span> <span class="st">&quot;EpiPvr&quot;</span>))</span>
+<span id="cb44-36"><a href="#cb44-36" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<pre><code>#&gt; [1] &quot;nChains1&quot;
+#&gt; [1] &quot;nChains2&quot;
+#&gt; [1] &quot;nChains3&quot;
+#&gt; [1] &quot;nChains4&quot;</code></pre>
+<p>The output data is itself a posterior distribution - <em>though in
+this vignette we have only looked at a small number of samples from the
+virus parameters posterior distributions so results generated should be
+seen as illustrative only</em>. We can now use as_draws and
+summarize_draws from the posterior package to extract median values and
+credible intervals for the epidemic probabilities.</p>
+<div class="sourceCode" id="cb46"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="co"># data wrangling the set of epidemic probabilities from the chains</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>data_table_Pl<span class="ot">=</span><span class="fu">array</span>(<span class="fu">rep</span>(<span class="dv">0</span>,<span class="dv">3</span>), <span class="at">dim=</span><span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">1</span>))</span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>data_table_Ins<span class="ot">=</span><span class="fu">array</span>(<span class="fu">rep</span>(<span class="dv">0</span>,<span class="dv">3</span>), <span class="at">dim=</span><span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">1</span>))</span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>target_A1A2<span class="ot">=</span><span class="fu">array</span>(<span class="fu">rep</span>(<span class="dv">0</span>,<span class="dv">2</span><span class="sc">*</span>runsPrag<span class="sc">*</span>nChains), <span class="at">dim=</span><span class="fu">c</span>(<span class="dv">2</span>,runsPrag<span class="sc">*</span>nChains))</span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb46-6"><a href="#cb46-6" aria-hidden="true" tabindex="-1"></a><span class="co"># for a given level of insect use &#39;summarise_draws&#39; to calculate credible intervals</span></span>
+<span id="cb46-7"><a href="#cb46-7" aria-hidden="true" tabindex="-1"></a>target_A1<span class="ot">=</span><span class="fu">array</span>(<span class="fu">rep</span>(<span class="dv">0</span>,runsPrag<span class="sc">*</span>nChains), <span class="at">dim=</span><span class="fu">c</span>(runsPrag, nChains))</span>
+<span id="cb46-8"><a href="#cb46-8" aria-hidden="true" tabindex="-1"></a>target_A2<span class="ot">=</span>target_A1</span>
+<span id="cb46-9"><a href="#cb46-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (gg <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>nChains){</span>
+<span id="cb46-10"><a href="#cb46-10" aria-hidden="true" tabindex="-1"></a>  target_A1[,gg]<span class="ot">=</span><span class="fu">t</span>(result_vec_byPl[,gg])</span>
+<span id="cb46-11"><a href="#cb46-11" aria-hidden="true" tabindex="-1"></a>  target_A2[,gg]<span class="ot">=</span><span class="fu">t</span>(result_vec_byIns[,gg])</span>
+<span id="cb46-12"><a href="#cb46-12" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb46-13"><a href="#cb46-13" aria-hidden="true" tabindex="-1"></a>target_A1A2<span class="ot">=</span><span class="fu">rbind</span>(<span class="fu">as.vector</span>(target_A1),<span class="fu">as.vector</span>(target_A2))</span>
+<span id="cb46-14"><a href="#cb46-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb46-15"><a href="#cb46-15" aria-hidden="true" tabindex="-1"></a><span class="co"># first the first few elements of epidemic probability from plant inocula</span></span>
+<span id="cb46-16"><a href="#cb46-16" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(target_A1A2))</span></code></pre></div>
+<pre><code>#&gt;            [,1]      [,2]      [,3]      [,4]      [,5]      [,6]      [,7]
+#&gt; [1,] 0.48539955 0.4864752 0.3902995 0.4248782 0.4567002 0.4734675 0.4966216
+#&gt; [2,] 0.05809464 0.0910801 0.2247828 0.0755253 0.1530937 0.0960898 0.1899132
+#&gt;           [,8]      [,9]     [,10]     [,11]     [,12]     [,13]      [,14]
+#&gt; [1,] 0.3082258 0.4937234 0.3721803 0.4628061 0.4122478 0.3714351 0.49292920
+#&gt; [2,] 0.1478117 0.1257100 0.1553661 0.1558168 0.2272802 0.2157636 0.04712676
+#&gt;          [,15]     [,16]     [,17]     [,18]     [,19]     [,20]     [,21]
+#&gt; [1,] 0.4214287 0.4394569 0.4345773 0.4717516 0.3788192 0.4110947 0.4607851
+#&gt; [2,] 0.3131646 0.3387703 0.3283832 0.3614309 0.2314139 0.1352918 0.1168496
+#&gt;          [,22]     [,23]     [,24]     [,25]     [,26]     [,27]      [,28]
+#&gt; [1,] 0.4467450 0.4493908 0.3620150 0.4730346 0.4799682 0.4764021 0.40929680
+#&gt; [2,] 0.2200593 0.1785746 0.1115594 0.3666578 0.3416713 0.2383932 0.09331562
+#&gt;          [,29]     [,30]     [,31]      [,32]     [,33]     [,34]     [,35]
+#&gt; [1,] 0.4003134 0.3820375 0.4622633 0.47799041 0.4704895 0.4376102 0.3933992
+#&gt; [2,] 0.1124377 0.1314315 0.1137368 0.08607046 0.1356931 0.2316856 0.1277673
+#&gt;          [,36]     [,37]     [,38]     [,39]     [,40]
+#&gt; [1,] 0.4627149 0.3969122 0.4296629 0.4005608 0.4247246
+#&gt; [2,] 0.1837299 0.1785707 0.2067816 0.1479656 0.1462172</code></pre>
+<div class="sourceCode" id="cb48"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="co"># and from insect inocula</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(target_A1A2))</span></code></pre></div>
+<pre><code>#&gt;            [,1]      [,2]      [,3]      [,4]      [,5]      [,6]      [,7]
+#&gt; [1,] 0.48539955 0.4864752 0.3902995 0.4248782 0.4567002 0.4734675 0.4966216
+#&gt; [2,] 0.05809464 0.0910801 0.2247828 0.0755253 0.1530937 0.0960898 0.1899132
+#&gt;           [,8]      [,9]     [,10]     [,11]     [,12]     [,13]      [,14]
+#&gt; [1,] 0.3082258 0.4937234 0.3721803 0.4628061 0.4122478 0.3714351 0.49292920
+#&gt; [2,] 0.1478117 0.1257100 0.1553661 0.1558168 0.2272802 0.2157636 0.04712676
+#&gt;          [,15]     [,16]     [,17]     [,18]     [,19]     [,20]     [,21]
+#&gt; [1,] 0.4214287 0.4394569 0.4345773 0.4717516 0.3788192 0.4110947 0.4607851
+#&gt; [2,] 0.3131646 0.3387703 0.3283832 0.3614309 0.2314139 0.1352918 0.1168496
+#&gt;          [,22]     [,23]     [,24]     [,25]     [,26]     [,27]      [,28]
+#&gt; [1,] 0.4467450 0.4493908 0.3620150 0.4730346 0.4799682 0.4764021 0.40929680
+#&gt; [2,] 0.2200593 0.1785746 0.1115594 0.3666578 0.3416713 0.2383932 0.09331562
+#&gt;          [,29]     [,30]     [,31]      [,32]     [,33]     [,34]     [,35]
+#&gt; [1,] 0.4003134 0.3820375 0.4622633 0.47799041 0.4704895 0.4376102 0.3933992
+#&gt; [2,] 0.1124377 0.1314315 0.1137368 0.08607046 0.1356931 0.2316856 0.1277673
+#&gt;          [,36]     [,37]     [,38]     [,39]     [,40]
+#&gt; [1,] 0.4627149 0.3969122 0.4296629 0.4005608 0.4247246
+#&gt; [2,] 0.1837299 0.1785707 0.2067816 0.1479656 0.1462172</code></pre>
+<p>Printing median values and and credible intervals for the epidemic
+probabilities. This is conditioned on a local environment with
+numInsects=3 insect vectors per host plant, and on the earlier defined
+local rates.</p>
+<div class="sourceCode" id="cb50"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ensure at least ~20 data points for each of 4 chains (ie cant summarise distribution if v small)</span></span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>ts<span class="ot">=</span>posterior<span class="sc">::</span><span class="fu">summarize_draws</span>(posterior<span class="sc">::</span><span class="fu">as_draws</span>(<span class="fu">t</span>(target_A1A2))) </span></code></pre></div>
+<pre><code>#&gt; Warning: The ESS has been capped to avoid unstable estimates.</code></pre>
+<div class="sourceCode" id="cb52"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>data_table_Pl<span class="ot">=</span><span class="fu">c</span>(ts[<span class="dv">1</span>,]<span class="sc">$</span>median,ts[<span class="dv">1</span>,]<span class="sc">$</span>q5,ts[<span class="dv">1</span>,]<span class="sc">$</span>q95)</span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>data_table_Ins<span class="ot">=</span><span class="fu">c</span>(ts[<span class="dv">2</span>,]<span class="sc">$</span>median,ts[<span class="dv">2</span>,]<span class="sc">$</span>q5,ts[<span class="dv">2</span>,]<span class="sc">$</span>q95)</span></code></pre></div>
+<p>And then printing the summary statistics of local epidemic
+probability (median and default 90% credible interval from
+summarize_draws() here for simplicity). Adjust code for e.g. 95%
+intervals as needed.</p>
+<div class="sourceCode" id="cb53"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(data_table_Pl)<span class="ot">=</span><span class="fu">c</span>(<span class="st">&#39;50&#39;</span>,<span class="st">&#39;5&#39;</span>,<span class="st">&#39;95&#39;</span>)</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(data_table_Pl)</span></code></pre></div>
+<pre><code>#&gt;        50         5        95 
+#&gt; 0.4385336 0.3709641 0.4929689</code></pre>
+<div class="sourceCode" id="cb55"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(data_table_Ins)<span class="ot">=</span><span class="fu">c</span>(<span class="st">&#39;50&#39;</span>,<span class="st">&#39;5&#39;</span>,<span class="st">&#39;95&#39;</span>)</span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(data_table_Ins)</span></code></pre></div>
+<pre><code>#&gt;         50          5         95 
+#&gt; 0.15422988 0.07465377 0.34265926</code></pre>
+<p><strong>Repeating the entire process for a PT virus
+dataset.</strong></p>
+<p>Loading the example dataset for a PT virus. See package documentation
+entry for the ap_data_sim_PT dataset for explanation of the dataset
+columns which correspond to AP experiment structure.</p>
+<div class="sourceCode" id="cb57"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>virus_type<span class="ot">=</span><span class="st">&#39;PT&#39;</span></span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a><span class="fu">data</span>(<span class="st">&quot;ap_data_sim_PT&quot;</span>, <span class="at">package =</span> <span class="st">&quot;EpiPvr&quot;</span>)</span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(ap_data_sim_PT)</span></code></pre></div>
+<pre><code>#&gt; $d_AAP
+#&gt;       [,1] [,2]  [,3] [,4]  [,5] [,6] [,7] [,8]
+#&gt; T_vec    1  1.5  1.75    2  2.25  2.5    3    4
+#&gt; R_vec   30 30.0 30.00   30 30.00 30.0   30   30
+#&gt; I_vec   11 20.0 20.00   23 23.00 25.0   28   30
+#&gt; 
+#&gt; $d_LAP
+#&gt;       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9]
+#&gt; T_vec  0.5    1    2    3    4    5    6    7    8
+#&gt; R_vec 30.0   30   30   30   30   30   30   30   30
+#&gt; I_vec 29.0   25   25   28   26   28   28   27   26
+#&gt; 
+#&gt; $d_IAP
+#&gt;              [,1]       [,2]  [,3]       [,4]       [,5] [,6]       [,7]
+#&gt; T_vec  0.08333333  0.1666667  0.25  0.3333333  0.4166667  0.5  0.6666667
+#&gt; R_vec 30.00000000 30.0000000 30.00 30.0000000 30.0000000 30.0 30.0000000
+#&gt; I_vec  4.00000000 12.0000000  9.00 19.0000000 21.0000000 13.0 22.0000000
+#&gt;             [,8] [,9]
+#&gt; T_vec  0.8333333    1
+#&gt; R_vec 30.0000000   30
+#&gt; I_vec 22.0000000   26
+#&gt; 
+#&gt; $d_durations
+#&gt;                   [,1] [,2] [,3]
+#&gt; AAPfixedComponent   -1  0.5    1
+#&gt; LAPfixedComponent    2 -1.0    1
+#&gt; IAPfixedComponent    2  0.5   -1
+#&gt; 
+#&gt; $d_vectorspp
+#&gt; [1] 20
+#&gt; 
+#&gt; $d_virusType
+#&gt; [1] &quot;PT&quot;
+#&gt; 
+#&gt; attr(,&quot;alpha&quot;)
+#&gt; [1] 0.1
+#&gt; attr(,&quot;beta&quot;)
+#&gt; [1] 1
+#&gt; attr(,&quot;gamma&quot;)
+#&gt; [1] 0.5
+#&gt; attr(,&quot;mu&quot;)
+#&gt; [1] 0.01</code></pre>
+<p>Note: for runtime reasons, CRAN runs a precomputed fit. To rerun the
+full analysis, set Sys.setenv(NOT_CRAN = “true”) before rebuilding the
+vignette.</p>
+<div class="sourceCode" id="cb59"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">identical</span>(<span class="fu">Sys.getenv</span>(<span class="st">&quot;NOT_CRAN&quot;</span>), <span class="st">&quot;true&quot;</span>)) {</span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>EVPT_sim<span class="ot">=</span><span class="fu">estimate_virus_parameters_PT</span>(ap_data_sim_PT,lsEst_in,<span class="at">D_numPtsPdin=</span><span class="dv">1</span>,<span class="at">mcmcOptions=</span><span class="fu">c</span>(<span class="dv">1000</span>,<span class="dv">2000</span>),<span class="at">numChainsIn=</span><span class="dv">4</span>,<span class="at">mc.parallel=</span><span class="dv">0</span>)</span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Load precomputed object for CRAN</span></span>
+<span id="cb59-5"><a href="#cb59-5" aria-hidden="true" tabindex="-1"></a>  EVPT_sim <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">system.file</span>(<span class="st">&quot;extdata&quot;</span>, <span class="st">&quot;EVPT_sim.rds&quot;</span>, <span class="at">package =</span> <span class="st">&quot;EpiPvr&quot;</span>))</span>
+<span id="cb59-6"><a href="#cb59-6" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<pre><code>#&gt; numChains = 4</code></pre>
+<pre><code>#&gt; 
+#&gt; SAMPLING FOR MODEL &#39;APmodel_PT_virus&#39; NOW (CHAIN 1).
+#&gt; Chain 1: 
+#&gt; Chain 1: Gradient evaluation took 0.000134 seconds
+#&gt; Chain 1: 1000 transitions using 10 leapfrog steps per transition would take 1.34 seconds.
+#&gt; Chain 1: Adjust your expectations accordingly!
+#&gt; Chain 1: 
+#&gt; Chain 1: 
+#&gt; Chain 1: Iteration:    1 / 2000 [  0%]  (Warmup)
+#&gt; Chain 1: Iteration:  200 / 2000 [ 10%]  (Warmup)
+#&gt; Chain 1: Iteration:  400 / 2000 [ 20%]  (Warmup)
+#&gt; Chain 1: Iteration:  600 / 2000 [ 30%]  (Warmup)
+#&gt; Chain 1: Iteration:  800 / 2000 [ 40%]  (Warmup)
+#&gt; Chain 1: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+#&gt; Chain 1: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+#&gt; Chain 1: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+#&gt; Chain 1: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+#&gt; Chain 1: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+#&gt; Chain 1: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+#&gt; Chain 1: Iteration: 2000 / 2000 [100%]  (Sampling)
+#&gt; Chain 1: 
+#&gt; Chain 1:  Elapsed Time: 3.966 seconds (Warm-up)
+#&gt; Chain 1:                4.178 seconds (Sampling)
+#&gt; Chain 1:                8.144 seconds (Total)
+#&gt; Chain 1: 
+#&gt; 
+#&gt; SAMPLING FOR MODEL &#39;APmodel_PT_virus&#39; NOW (CHAIN 2).
+#&gt; Chain 2: Rejecting initial value:
+#&gt; Chain 2:   Error evaluating the log probability at the initial value.
+#&gt; Chain 2: Exception: beta_lpdf: Random variable is 2.50873, but must be in the interval [0, 1] (in &#39;string&#39;, line 205, column 2 to column 25)
+#&gt; Chain 2: 
+#&gt; Chain 2: Gradient evaluation took 9.5e-05 seconds
+#&gt; Chain 2: 1000 transitions using 10 leapfrog steps per transition would take 0.95 seconds.
+#&gt; Chain 2: Adjust your expectations accordingly!
+#&gt; Chain 2: 
+#&gt; Chain 2: 
+#&gt; Chain 2: Iteration:    1 / 2000 [  0%]  (Warmup)
+#&gt; Chain 2: Iteration:  200 / 2000 [ 10%]  (Warmup)
+#&gt; Chain 2: Iteration:  400 / 2000 [ 20%]  (Warmup)
+#&gt; Chain 2: Iteration:  600 / 2000 [ 30%]  (Warmup)
+#&gt; Chain 2: Iteration:  800 / 2000 [ 40%]  (Warmup)
+#&gt; Chain 2: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+#&gt; Chain 2: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+#&gt; Chain 2: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+#&gt; Chain 2: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+#&gt; Chain 2: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+#&gt; Chain 2: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+#&gt; Chain 2: Iteration: 2000 / 2000 [100%]  (Sampling)
+#&gt; Chain 2: 
+#&gt; Chain 2:  Elapsed Time: 4.293 seconds (Warm-up)
+#&gt; Chain 2:                3.259 seconds (Sampling)
+#&gt; Chain 2:                7.552 seconds (Total)
+#&gt; Chain 2: 
+#&gt; 
+#&gt; SAMPLING FOR MODEL &#39;APmodel_PT_virus&#39; NOW (CHAIN 3).
+#&gt; Chain 3: 
+#&gt; Chain 3: Gradient evaluation took 9.8e-05 seconds
+#&gt; Chain 3: 1000 transitions using 10 leapfrog steps per transition would take 0.98 seconds.
+#&gt; Chain 3: Adjust your expectations accordingly!
+#&gt; Chain 3: 
+#&gt; Chain 3: 
+#&gt; Chain 3: Iteration:    1 / 2000 [  0%]  (Warmup)
+#&gt; Chain 3: Iteration:  200 / 2000 [ 10%]  (Warmup)
+#&gt; Chain 3: Iteration:  400 / 2000 [ 20%]  (Warmup)
+#&gt; Chain 3: Iteration:  600 / 2000 [ 30%]  (Warmup)
+#&gt; Chain 3: Iteration:  800 / 2000 [ 40%]  (Warmup)
+#&gt; Chain 3: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+#&gt; Chain 3: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+#&gt; Chain 3: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+#&gt; Chain 3: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+#&gt; Chain 3: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+#&gt; Chain 3: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+#&gt; Chain 3: Iteration: 2000 / 2000 [100%]  (Sampling)
+#&gt; Chain 3: 
+#&gt; Chain 3:  Elapsed Time: 4.156 seconds (Warm-up)
+#&gt; Chain 3:                4.921 seconds (Sampling)
+#&gt; Chain 3:                9.077 seconds (Total)
+#&gt; Chain 3: 
+#&gt; 
+#&gt; SAMPLING FOR MODEL &#39;APmodel_PT_virus&#39; NOW (CHAIN 4).
+#&gt; Chain 4: Rejecting initial value:
+#&gt; Chain 4:   Error evaluating the log probability at the initial value.
+#&gt; Chain 4: Exception: beta_lpdf: Random variable is 6.99809, but must be in the interval [0, 1] (in &#39;string&#39;, line 205, column 2 to column 25)
+#&gt; Chain 4: 
+#&gt; Chain 4: Gradient evaluation took 0.000114 seconds
+#&gt; Chain 4: 1000 transitions using 10 leapfrog steps per transition would take 1.14 seconds.
+#&gt; Chain 4: Adjust your expectations accordingly!
+#&gt; Chain 4: 
+#&gt; Chain 4: 
+#&gt; Chain 4: Iteration:    1 / 2000 [  0%]  (Warmup)
+#&gt; Chain 4: Iteration:  200 / 2000 [ 10%]  (Warmup)
+#&gt; Chain 4: Iteration:  400 / 2000 [ 20%]  (Warmup)
+#&gt; Chain 4: Iteration:  600 / 2000 [ 30%]  (Warmup)
+#&gt; Chain 4: Iteration:  800 / 2000 [ 40%]  (Warmup)
+#&gt; Chain 4: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+#&gt; Chain 4: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+#&gt; Chain 4: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+#&gt; Chain 4: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+#&gt; Chain 4: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+#&gt; Chain 4: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+#&gt; Chain 4: Iteration: 2000 / 2000 [100%]  (Sampling)
+#&gt; Chain 4: 
+#&gt; Chain 4:  Elapsed Time: 4.464 seconds (Warm-up)
+#&gt; Chain 4:                3.471 seconds (Sampling)
+#&gt; Chain 4:                7.935 seconds (Total)
+#&gt; Chain 4:</code></pre>
+<pre><code>#&gt; E-BFMI indicated no pathological behavior.</code></pre>
+<pre><code>#&gt; MESSAGE: Check core convergence diagnostics and model fit!
+#&gt; - First: Review RStan sampling messages for warnings (do NOT suppress them).
+#&gt; - R-hat &lt; 1.05 for all parameters - see array 2.
+#&gt; - Effective Sample Size (ESS) ~&gt;= 100 per chain - see array 2.
+#&gt; - Posterior predictive fit: compare simulated vs. observed (arrays 3, 4, 5).
+#&gt; - No divergent transitions or treedepth exceedances - see converge_results.
+#&gt; More details:
+#&gt;    Function help &amp; vignette (includes advanced diagnostics)
+#&gt;    Stan diagnostics guide: https://mc-stan.org/learn-stan/diagnostics-warnings.html</code></pre>
+<div class="sourceCode" id="cb64"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>target<span class="ot">=</span>EVPT_sim<span class="sc">$</span>array1</span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>runs<span class="ot">=</span><span class="fu">dim</span>(target)[<span class="dv">1</span>]</span>
+<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a>nChains<span class="ot">=</span><span class="fu">dim</span>(target)[<span class="dv">2</span>]</span></code></pre></div>
+<p>Taking a quick look at estimate_virus_parameters_PT’s output:</p>
+<div class="sourceCode" id="cb65"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">dim</span>(EVPT_sim<span class="sc">$</span>array0))</span></code></pre></div>
+<pre><code>#&gt; [1] 1000    4    6</code></pre>
+<div class="sourceCode" id="cb67"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVPT_sim<span class="sc">$</span>array0))</span></code></pre></div>
+<pre><code>#&gt; # A draws_array: 6 iterations, 4 chains, and 6 variables
+#&gt; , , variable = al[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration    1    2     3    4
+#&gt;         1 0.10 0.11 0.096 0.30
+#&gt;         2 0.14 0.09 0.109 0.24
+#&gt;         3 0.16 0.13 0.107 0.20
+#&gt;         4 0.13 0.13 0.187 0.23
+#&gt;         5 0.11 0.27 0.309 0.23
+#&gt; 
+#&gt; , , variable = be[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration   1    2    3    4
+#&gt;         1 1.4 1.54 1.78 0.94
+#&gt;         2 1.7 1.37 1.64 0.33
+#&gt;         3 1.4 1.00 1.61 0.45
+#&gt;         4 1.1 0.82 0.62 0.41
+#&gt;         5 1.5 0.40 0.52 0.46
+#&gt; 
+#&gt; , , variable = mu_lat[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration     1     2     3      4
+#&gt;         1 0.085 0.092 0.081 0.5528
+#&gt;         2 0.380 0.079 0.117 0.0015
+#&gt;         3 0.302 0.071 0.119 0.0043
+#&gt;         4 0.126 0.027 0.095 0.0575
+#&gt;         5 0.155 0.073 0.266 0.0291
+#&gt; 
+#&gt; , , variable = lat[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration    1    2    3    4
+#&gt;         1 0.46 0.38 0.40 0.19
+#&gt;         2 0.24 0.52 0.36 0.80
+#&gt;         3 0.23 0.41 0.37 0.61
+#&gt;         4 0.37 0.43 0.45 0.70
+#&gt;         5 0.38 0.52 0.30 0.55
+#&gt; 
+#&gt; # ... with 1 more iterations, and 2 more variables</code></pre>
+<div class="sourceCode" id="cb69"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">dim</span>(EVPT_sim<span class="sc">$</span>array1))</span></code></pre></div>
+<pre><code>#&gt; [1] 1000    4    4</code></pre>
+<div class="sourceCode" id="cb71"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVPT_sim<span class="sc">$</span>array1))</span></code></pre></div>
+<pre><code>#&gt; # A draws_array: 6 iterations, 4 chains, and 4 variables
+#&gt; , , variable = al[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration    1    2     3    4
+#&gt;         1 0.10 0.11 0.096 0.30
+#&gt;         2 0.14 0.09 0.109 0.24
+#&gt;         3 0.16 0.13 0.107 0.20
+#&gt;         4 0.13 0.13 0.187 0.23
+#&gt;         5 0.11 0.27 0.309 0.23
+#&gt; 
+#&gt; , , variable = be[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration   1    2    3    4
+#&gt;         1 1.4 1.54 1.78 0.94
+#&gt;         2 1.7 1.37 1.64 0.33
+#&gt;         3 1.4 1.00 1.61 0.45
+#&gt;         4 1.1 0.82 0.62 0.41
+#&gt;         5 1.5 0.40 0.52 0.46
+#&gt; 
+#&gt; , , variable = mu[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration     1     2     3      4
+#&gt;         1 0.039 0.035 0.032 0.1048
+#&gt;         2 0.090 0.041 0.043 0.0012
+#&gt;         3 0.069 0.029 0.044 0.0026
+#&gt;         4 0.047 0.011 0.042 0.0404
+#&gt;         5 0.059 0.038 0.080 0.0161
+#&gt; 
+#&gt; , , variable = lat[1]
+#&gt; 
+#&gt;          chain
+#&gt; iteration    1    2    3    4
+#&gt;         1 0.46 0.38 0.40 0.19
+#&gt;         2 0.24 0.52 0.36 0.80
+#&gt;         3 0.23 0.41 0.37 0.61
+#&gt;         4 0.37 0.43 0.45 0.70
+#&gt;         5 0.38 0.52 0.30 0.55
+#&gt; 
+#&gt; # ... with 1 more iterations</code></pre>
+<div class="sourceCode" id="cb73"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">dim</span>(EVPT_sim<span class="sc">$</span>array2))</span></code></pre></div>
+<pre><code>#&gt; [1] 63 10</code></pre>
+<div class="sourceCode" id="cb75"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVPT_sim<span class="sc">$</span>array2))</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 6 × 10
+#&gt;   variable      mean   median       sd      mad       q5     q95  rhat ess_bulk
+#&gt;   &lt;chr&gt;        &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;
+#&gt; 1 lat[1]      0.406    0.381    0.143    0.129   0.226     0.670  1.00    1569.
+#&gt; 2 bD[1]     179.     178.     104.     132.     15.4     340.     1.00    2280.
+#&gt; 3 al[1]       0.135    0.120    0.0634   0.0362  0.0784    0.245  1.00    1115.
+#&gt; 4 be[1]       1.31     1.28     0.503    0.507   0.549     2.18   1.00    1513.
+#&gt; 5 mu_lat[1]   0.142    0.101    0.132    0.108   0.00667   0.415  1.00    1110.
+#&gt; 6 mu[1]       0.0446   0.0392   0.0311   0.0334  0.00359   0.102  1.00    1150.
+#&gt; # ℹ 1 more variable: ess_tail &lt;dbl&gt;</code></pre>
+<div class="sourceCode" id="cb77"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">length</span>(EVPT_sim<span class="sc">$</span>array3))</span></code></pre></div>
+<pre><code>#&gt; [1] 4</code></pre>
+<div class="sourceCode" id="cb79"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVPT_sim<span class="sc">$</span>array3))</span></code></pre></div>
+<pre><code>#&gt; $lenA
+#&gt; [1] 1.00 1.50 1.75 2.00 2.25 2.50 3.00 4.00
+#&gt; 
+#&gt; $propA
+#&gt; [1] 0.3666667 0.6666667 0.6666667 0.7666667 0.7666667 0.8333333 0.9333333
+#&gt; [8] 1.0000000
+#&gt; 
+#&gt; $simulLA
+#&gt; [1] 0.3333333 0.5000000 0.5666667 0.6333333 0.7000000 0.7333333 0.8000000
+#&gt; [8] 0.9000000
+#&gt; 
+#&gt; $simulUA
+#&gt; [1] 0.7000000 0.8333333 0.9000000 0.9333333 0.9666667 0.9666667 1.0000000
+#&gt; [8] 1.0000000</code></pre>
+<div class="sourceCode" id="cb81"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">length</span>(EVPT_sim<span class="sc">$</span>array4))</span></code></pre></div>
+<pre><code>#&gt; [1] 4</code></pre>
+<div class="sourceCode" id="cb83"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVPT_sim<span class="sc">$</span>array4))</span></code></pre></div>
+<pre><code>#&gt; $lenL
+#&gt; [1] 0.5 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0
+#&gt; 
+#&gt; $propL
+#&gt; [1] 0.9666667 0.8333333 0.8333333 0.9333333 0.8666667 0.9333333 0.9333333
+#&gt; [8] 0.9000000 0.8666667
+#&gt; 
+#&gt; $simulLL
+#&gt; [1] 0.6333333 0.7000000 0.7333333 0.7666667 0.7666667 0.8000000 0.7666667
+#&gt; [8] 0.7666667 0.7666667
+#&gt; 
+#&gt; $simulUL
+#&gt; [1] 0.9333333 0.9666667 0.9666667 1.0000000 1.0000000 1.0000000 1.0000000
+#&gt; [8] 1.0000000 1.0000000</code></pre>
+<div class="sourceCode" id="cb85"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb85-1"><a href="#cb85-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">length</span>(EVPT_sim<span class="sc">$</span>array5))</span></code></pre></div>
+<pre><code>#&gt; [1] 4</code></pre>
+<div class="sourceCode" id="cb87"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb87-1"><a href="#cb87-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVPT_sim<span class="sc">$</span>array5))</span></code></pre></div>
+<pre><code>#&gt; $lenI
+#&gt; [1] 0.08333333 0.16666667 0.25000000 0.33333333 0.41666667 0.50000000 0.66666667
+#&gt; [8] 0.83333333 1.00000000
+#&gt; 
+#&gt; $propI
+#&gt; [1] 0.1333333 0.4000000 0.3000000 0.6333333 0.7000000 0.4333333 0.7333333
+#&gt; [8] 0.7333333 0.8666667
+#&gt; 
+#&gt; $simulLI
+#&gt; [1] 0.03333333 0.13333333 0.23333333 0.30000000 0.36666667 0.40000000 0.50000000
+#&gt; [8] 0.60000000 0.63333333
+#&gt; 
+#&gt; $simulUI
+#&gt; [1] 0.3000000 0.4666667 0.6000000 0.6666667 0.7333333 0.7666667 0.8666667
+#&gt; [8] 0.9000000 0.9333333</code></pre>
+<div class="sourceCode" id="cb89"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb89-1"><a href="#cb89-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">length</span>(EVPT_sim<span class="sc">$</span>array6))</span></code></pre></div>
+<pre><code>#&gt; [1] 2</code></pre>
+<div class="sourceCode" id="cb91"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb91-1"><a href="#cb91-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVPT_sim<span class="sc">$</span>array6))</span></code></pre></div>
+<pre><code>#&gt; $bayesR2_mn
+#&gt; [1] 0.7638187 0.3892205 0.7316994
+#&gt; 
+#&gt; $bayesR2_sd
+#&gt; [1] 0.13317879 0.08920427 0.09085339</code></pre>
+<div class="sourceCode" id="cb93"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb93-1"><a href="#cb93-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">length</span>(EVPT_sim<span class="sc">$</span>converge_results))</span></code></pre></div>
+<pre><code>#&gt; [1] 2</code></pre>
+<div class="sourceCode" id="cb95"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb95-1"><a href="#cb95-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(EVPT_sim<span class="sc">$</span>converge_results))</span></code></pre></div>
+<pre><code>#&gt; $divergent_transitions
+#&gt; [1] 0
+#&gt; 
+#&gt; $max_treedepth_exceeded
+#&gt; [1] FALSE</code></pre>
+<p>And indeed seeing if there were any warnings - NB may not be
+essential persé - as rstan convergence warnings will print to console -
+rechecking of warnings, however, demonstrated here for reference are
+crucial and users must make sure that they have assessed convergence
+diagnostics and model fit.</p>
+<div class="sourceCode" id="cb97"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb97-1"><a href="#cb97-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">length</span>(<span class="fu">warnings</span>()) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb97-2"><a href="#cb97-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="st">&quot;Warnings occurred during fitting; check convergence diagnostics.&quot;</span>)</span>
+<span id="cb97-3"><a href="#cb97-3" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Displaying pairs plots for the parameter estimates of a PT virus
+dataset. Not displaying here to reduce runtime/size but can be run by
+user to visualise the output.</p>
+<p>Since we are satisfied with the model fits we proceed with the viral
+parameter estimates, which we now display alone as density plots. Not
+displaying here to reduce runtime/size but can be run by user to
+visualise the output.</p>
+<p>Plotting forward simulated assay data based on the parameter
+estimates against the original assay data.</p>
+<p><img src="data:image/png;base64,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" /><!-- --><img src="data:image/png;base64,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" /><!-- --><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASAAAAEgCAMAAAAjXV6yAAAAh1BMVEUAAAAAADoAAGYAOpAAZrY6AAA6ADo6AGY6OgA6OmY6OpA6ZrY6kJA6kLY6kNtmAABmADpmAGZmOgBmZgBmZjpmZmZmkJBmtrZmtv+QOgCQOjqQkDqQkGaQtpCQ2/+2ZgC2Zjq225C2/7a2///bkDrb25Db/7bb////tmb/25D//7b//9v///8VGVJdAAAACXBIWXMAAA7DAAAOwwHHb6hkAAAM/klEQVR4nO2dDZvjphHH2V1vLm0T+5q0iTcvp15Pzclef//PVw0gCSTEwAAS9s3/eW7fxCH0MwwwDEjcWF6JvQtQuxgQIgaEiAEhYkCIGBAiBoSIASFiQIgYECIGhIgBIWJAiBgQIgaEiAEhYkCIGBAiBoSIASFiQIgYECIGhIgBIWJAiBgQIgaEiAEhYkCIGBAiBeh6EqOev+xcpLo01aBOHOHr06f9ClOjRkDvbwf5vX35ulthatQI6Ho6y+8dNzFLRg06yu8N1yBLpg2CKtSyDbJldPOyK+P6MxOPgxAxIER2E3v52hz3K0uVMoz006d+DHQ9MSFLVjcPg8SWx0GWrIEiAOKBoq1FDeKBoq25DWrFecfSVKj5QJEH0jPxOAjRZKQ/qrrDRtrWAhB387Y0oGZyufJA0dKiBrFssZFGZACCIWLHLWymCZAaQl9Ph/0KU6PYaY9o4bTnbt7W1MTULOzyykbIkmGkL688F1uKu3lEDAgRO+0RsdMeETvtEbHTHhE77RGx0x4RO+0R8TgI0RDlemaPolsDoCMDcks3sZbjpFfETntEbKQRTYDe37iJOWQ47ZmMS8ZcjKfxLi1WNVi2FptZErO7G0UD0lsRUgGlZ7GN4gGNe+qSbPUDA9r4vntrY0DxTXtvcQ1CFAkIZvNsg9IS7pJdOREAwZJh8rLhowLq29fzzwzIm1DZoNQJ6wMDUk3sh9NjG+lxJMI2aKb5MI1tkNbaAJZtEDKyL2SDGiEO0jW7NvHfHxA259GXytggGdwgDh73416AgieDwvgXlnNEKWSksDo/Z+2MmI0BEd1fohAg6ZVV8UNrUUSbASL6DsoCqqYG0d0qZQFNNmgIy0/LjqY0p1NRG1RDL5bskqP1YtnWfMoCyuixfEBAef25pQGtBQuXApTd271xDSrrtC+RbfxkdVRt7o5C0OMSVmuDii0kFQKExhBlfZySy2xlALXDnujVzdH5umGEju9yCNgigIzxc9GpRsSkPPaalSisMKEJbxbGYpPVsJ7Q51cO8zlHA2o984dBxWtQsNHZHhCcUHp5xQiNO12K2CARPoncHJCqG/hJycN4aTUhHVDceszWNkhZlwx76ch+GhH60Y//YYdebDdApgdiI5/kPQEaP+8oR1ai7geQ2Rw2jFC7F0C7Be3dx2w+omPPrUI+6azZRQda5FT9gKI79ixKCX/JU4DQdFt37InhL/nKEZZqu449X/hLpvKEpNmkY88f/pKhNBGuipIKjfIIy2z8CUJa2tQXa2ScBFFLEFYnCYCal6+X18OtSdo2lm8WTbt9cIuNBwSDadgyljaczlazSTePyJ0GCPb1ph2whNy3IJ9Ic09pYofrCY7oKtjEivGJ7wxJRlo8fUrdueq7b7E1QErGFY6DyuChDqQINijLmfYeP2hCruuZknOlAypkpAvwSRqFxwKKOtPesz7kW2nIqtQ5Cr0GeRTgVlu5b25Ll27vyxhpvV4YXYOy8skzvyUACjkeB0ZK8YBy8sk1VqAMFIOsc+Nfo3bdl97TzGnsF+V6Cz8epxXHOEBJPXEx1xFtLhYkOLg8AlDiSEX/972jXG8xx+P0xioKEPHhJkAVRLmCyhyPI8h+5wFQFVGut9jjcUIDyUXCykWpyjNmnjehP5cVn7S4JQCqKcq10H2n1hV9m1JR+2P+8QmHNpZvsqrZCBHJR8O5fCh4biHNad8ekEDFuEDyEVCMrzgsdTI82kCxg0P/Pes+cYHkRuMKLE44yl0AneVtPbeOCwMWxjd3ca5yk74KsD2+/9bjOQx/vPztp+fPH768v/3yKg790HS68OF3IY7SPRz6iFhBAxPC04PLwwMoKpBcGD+4S/P+pt7D0Bxgvz60274W6z9CS78AIFhG6H/97tN44Qg336EGyaFNc/Q1sZgaZE2i3NnBQ8JH8v727xchAMCtPeg/9kQUoPNN/7Mv7AEIPsmr/2SK8EByj2965DW+jaqDP0lA3cv/1B91YzcBWRd2ARSg4EByr29aXxweUog/+5+MGqSvLWvQdKFWQKHZefkMX+HJLx+EUG88UebmrP74ZQnIvgAtLUdBMyaMyc7TwMzrsj7KV8FcT4feEskFA9VBLQHNLyROrSMBbRblagM0zbdsYtupjrnYSoLRCWZeYEBDCh2/Oe/87wCQbGeJ74YKnlMk3SWDKB5Fde5N2hA+6L7746FNNVQVT3u/WMB9Jzz92E8ts8mK28q1AGOAA383/OTeoU/0uIgwWS0c3bFMIaNGewLdQd8fnAmNNd0zVxJWGcRfCCroPOFQg/B9mUHZrV03EgxzMXWynBoEXv4+3F3NjI0B4d6A9KpG4hvqkPtalzWg998kA1WDmqW/ADwfX2724+o5YwezMzmAvNiukQ5cJ2pkaSYNL6gjYdJY0eG0Fyua/pN87aQ4Xz9+L8sONmiqQNJ5JzX4OA1A2vUB1a9PNg6uR9eIjNhVE1s7qeO50UeLRJGQ3aLz6j/tH/tZaN+Krv+UD98/TTcs206AdCszzbeqe9o/5ZiW3GSNHPx/U9KwgtISJmfnvKS7Bv2tO+jHuplNTIOZ9W+6+YizCxAk0K4RK2lQQYOfiCJsmjqXfmoFqLdG/e8DM/mZ919dgKYftXdx5hqBSjnVoClpSEGDn4gk9zTCfR/Zgx1kuZXt6fv7qQbJISvYFQegwfXRcwBAC+8jZNk8Se+jndRbHs8T5ZMw/pl/dt6mUzObVvcKsup0U0volBdfgumHAvB9OGtWO+1V1wSuj7nvSIB1kz4RKynhufMPFB0uoQqmFnPRASWHAS8BVcgnGlBUGLA/uzmgGqamS9FrUPp9bRtUJZ5iRjpsbd7oxeqsPjcSoIAtmdGHvNWKhwQI35IZe0RXtdXnRpusolsyIw95qxgPFRCyJTOqBtVcfW60JoZvyYw45K1uPEQjjW/JDF2br7z63PaezVePZ29AdyDiwuHL18DXH219Inl20RYOwXlLeif2WiB5vaIs+6jwu6InL9Qj2jgIAJVeOKxE9BrkXXre9kTykiLbIO/C4YYnkpcWsRcT3vjskKnG3YgACFXAZDXpRjGRDyVTuJMHOO0DalBSue4DkK+bxyerSeWqGVCg0x6drCaVq2ZAuZz2ATdKSbInoNJiQOk3YkDJSRhQFSlSkn97WgBKc3c8nrgGIWJAiBgQorm7I3G3z+PJcpjdknf7PJ4Ml2uO3T6Ppxh/0DepRQ1K2+3zeDJsUI7dPo8nY11s8plxK5vE4yBEpQGZWwDksiNl6d/aRzDbyhouc1+Lf33LlAFoPI0lo2Bw1ek839/6H1rCw5mZyH1kpDcTXE+j5bAyRGQaafkq0axGWi0U6cBZtXUw3ltgZaJfeBpvJbvJtFoZYrLW5kFZu3kHk9BPbiUT6rEv/cc/bdGL+aSs6A6ZU84uTD2OlWXYqcyrmXTP/z0R95NMgJalWlfZGqSqi1lpCEuOViatmG2nj8hnILIslUdlbdCiKB3RRk+AniI+/Vk+iYBK9GLzykyoP7NMlOXA39vtUGITK6KZOWxJxsPKRD0WyVQnGmkjdCOf7A6V2HytTBJemduldfPBR7bHFcoYksEZkcmZyE6E9mF2qQPFIlPUVpk16HdaNRMmWDkjE7UZmt7NqzxawlQj7kTyb0c8m0fEgBANgMBAsC/RIQ2o9b+R5huWAqSdCOyvX0oBShh+PboYECIGhIgBIWJAiAZAvGq4Ih5JI2JAiBgQIgaEiAEhYkCIGBAiBoSIASFiQIgYECIGhIgBIWJAiBgQovKAdJRAoxfU9RkPB0cS138++6MqyoRcmNoK0PXjv5QnTu0mgjMt50kcQp//cQC1z5/VuqTebmUxYUAQdaIjLzWgcRkXIlH+eFJvBum/XD/+AU7fRq6Ey/dG/aX85UK/AfFX6wUZ19Mvr+r3MYGZj4wq3OhliGRJQPBFxV/OahBEBXfCACTbHkR/tfJ1IdoGdfL9BvAi2DEjqfH3KYGRj/wUuqJvK8ogiUK9ClNGvmkbZEbfNyago97cB5cGQGppvINkRyuEc/jdSGDkk2OZZhtAmg2Ut7FOKVKPYD3YeIaTmAApJP3XIdmQ+fD7IoH+nk5oG0A6+g4qu70ntnUDgneRfH6dA5qeewWQkUClkfuL7sAGafss7YINyF2D5ONeFoCia5BUs8FbG5PUP/1gkcGa2oB0yPJkXJRJVq9Mc9ogN6CFkZrSJI4ENgE0QIFA4Nm2c9UDQSWD1z2LqQZdT72dgsed9WJuQGMCK5+xA03QFoD+HHud3kzP9+XrcZBc/f7VsEE9Vqhvi3HQUGOMuHKNUFl+K58ufXPFvU5WL//Y6Eb3CqgrsHHCqXsF9J+tjhi5V0CbiQEhYkCIGBAiBoSIASFiQIgYECIGhIgBIWJAiBgQIgaEiAEhYkCIGBAiBoSIASFiQIgYECIGhOj/dFa5Vxq0RZ4AAAAASUVORK5CYII=" /><!-- --></p>
+<p>Extracting the Markov chain samples for the estimate virus
+parameters, and calcuating epidemic probability based on a small number
+of samples (*for illustration only).</p>
+<div class="sourceCode" id="cb98"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb98-1"><a href="#cb98-1" aria-hidden="true" tabindex="-1"></a><span class="co"># P EPIDEMIC inferences</span></span>
+<span id="cb98-2"><a href="#cb98-2" aria-hidden="true" tabindex="-1"></a><span class="co"># accessing the chains from estimate_virus_parameters</span></span>
+<span id="cb98-3"><a href="#cb98-3" aria-hidden="true" tabindex="-1"></a><span class="co"># VIRUS PARAMETERS</span></span>
+<span id="cb98-4"><a href="#cb98-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb98-5"><a href="#cb98-5" aria-hidden="true" tabindex="-1"></a><span class="co"># convert from per min to per day</span></span>
+<span id="cb98-6"><a href="#cb98-6" aria-hidden="true" tabindex="-1"></a>al_fits<span class="ot">=</span>target[,,<span class="fu">dimnames</span>(target)<span class="sc">$</span>variable<span class="sc">==</span><span class="st">&quot;al[1]&quot;</span>, drop <span class="ot">=</span> <span class="cn">TRUE</span>]<span class="sc">*</span><span class="dv">24</span></span>
+<span id="cb98-7"><a href="#cb98-7" aria-hidden="true" tabindex="-1"></a>be_fits<span class="ot">=</span>target[,,<span class="fu">dimnames</span>(target)<span class="sc">$</span>variable<span class="sc">==</span><span class="st">&quot;be[1]&quot;</span>, drop <span class="ot">=</span> <span class="cn">TRUE</span>]<span class="sc">*</span><span class="dv">24</span></span>
+<span id="cb98-8"><a href="#cb98-8" aria-hidden="true" tabindex="-1"></a>mu_fits<span class="ot">=</span>target[,,<span class="fu">dimnames</span>(target)<span class="sc">$</span>variable<span class="sc">==</span><span class="st">&quot;mu[1]&quot;</span>, drop <span class="ot">=</span> <span class="cn">TRUE</span>]<span class="sc">*</span><span class="dv">24</span></span>
+<span id="cb98-9"><a href="#cb98-9" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sum</span>((al_fits<span class="sc">&lt;</span><span class="dv">0</span>)))</span></code></pre></div>
+<pre><code>#&gt; [1] 0</code></pre>
+<div class="sourceCode" id="cb100"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb100-1"><a href="#cb100-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sum</span>((be_fits<span class="sc">&lt;</span><span class="dv">0</span>)))</span></code></pre></div>
+<pre><code>#&gt; [1] 0</code></pre>
+<div class="sourceCode" id="cb102"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb102-1"><a href="#cb102-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">sum</span>((mu_fits<span class="sc">&lt;</span><span class="dv">0</span>)))</span></code></pre></div>
+<pre><code>#&gt; [1] 0</code></pre>
+<div class="sourceCode" id="cb104"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb104-1"><a href="#cb104-1" aria-hidden="true" tabindex="-1"></a><span class="co"># LOCAL PARAMETERS</span></span>
+<span id="cb104-2"><a href="#cb104-2" aria-hidden="true" tabindex="-1"></a><span class="co"># set the local parameters (per day)</span></span>
+<span id="cb104-3"><a href="#cb104-3" aria-hidden="true" tabindex="-1"></a>thet_external <span class="ot">&lt;-</span> <span class="fl">0.45</span> <span class="co"># dispersal</span></span>
+<span id="cb104-4"><a href="#cb104-4" aria-hidden="true" tabindex="-1"></a>r_external <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">28</span> <span class="co"># roguing</span></span>
+<span id="cb104-5"><a href="#cb104-5" aria-hidden="true" tabindex="-1"></a>bf_external <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">14</span> <span class="co"># vector mortality</span></span>
+<span id="cb104-6"><a href="#cb104-6" aria-hidden="true" tabindex="-1"></a>h_external <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">365</span> <span class="co"># harvesting rate</span></span>
+<span id="cb104-7"><a href="#cb104-7" aria-hidden="true" tabindex="-1"></a>nu_pl_external <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">14</span> <span class="co"># plant latent progression rate (1/plant latent period)</span></span>
+<span id="cb104-8"><a href="#cb104-8" aria-hidden="true" tabindex="-1"></a>localParams<span class="ot">=</span><span class="fu">c</span>(thet_external, r_external, h_external, bf_external, nu_pl_external)</span>
+<span id="cb104-9"><a href="#cb104-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb104-10"><a href="#cb104-10" aria-hidden="true" tabindex="-1"></a><span class="co"># generate p Epdemic results for various insect burdens (per plant)</span></span>
+<span id="cb104-11"><a href="#cb104-11" aria-hidden="true" tabindex="-1"></a>interval_ind<span class="ot">=</span>(<span class="dv">1</span><span class="sc">/</span><span class="dv">10</span>) <span class="co"># this is an optional start setting relating to efficiency of time-step</span></span>
+<span id="cb104-12"><a href="#cb104-12" aria-hidden="true" tabindex="-1"></a>result_vec_byPl_PT <span class="ot">&lt;-</span> <span class="fu">array</span>(<span class="fu">rep</span>(<span class="dv">0</span>, runsPrag<span class="sc">*</span>nChains), <span class="at">dim=</span><span class="fu">c</span>(runsPrag,nChains))</span>
+<span id="cb104-13"><a href="#cb104-13" aria-hidden="true" tabindex="-1"></a>result_vec_byIns_PT <span class="ot">&lt;-</span> result_vec_byPl</span>
+<span id="cb104-14"><a href="#cb104-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb104-15"><a href="#cb104-15" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">identical</span>(<span class="fu">Sys.getenv</span>(<span class="st">&quot;NOT_CRAN&quot;</span>), <span class="st">&quot;true&quot;</span>)) {</span>
+<span id="cb104-16"><a href="#cb104-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb104-17"><a href="#cb104-17" aria-hidden="true" tabindex="-1"></a><span class="co"># loop through MCMC chains to sample posterior distributions of virus parameters</span></span>
+<span id="cb104-18"><a href="#cb104-18" aria-hidden="true" tabindex="-1"></a><span class="co"># and calc epi prob for given vector abundance</span></span>
+<span id="cb104-19"><a href="#cb104-19" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (ggg <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>nChains){</span>
+<span id="cb104-20"><a href="#cb104-20" aria-hidden="true" tabindex="-1"></a> <span class="fu">print</span>(<span class="fu">paste0</span>(<span class="st">&#39;nChains&#39;</span>,ggg))</span>
+<span id="cb104-21"><a href="#cb104-21" aria-hidden="true" tabindex="-1"></a> <span class="cf">for</span> (ppp <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>runsPrag) {</span>
+<span id="cb104-22"><a href="#cb104-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb104-23"><a href="#cb104-23" aria-hidden="true" tabindex="-1"></a>  al_estim<span class="ot">=</span>al_fits[<span class="fu">nrow</span>(al_fits)<span class="sc">+</span><span class="dv">1</span><span class="sc">-</span>ppp,ggg]</span>
+<span id="cb104-24"><a href="#cb104-24" aria-hidden="true" tabindex="-1"></a>  be_estim<span class="ot">=</span>be_fits[<span class="fu">nrow</span>(al_fits)<span class="sc">+</span><span class="dv">1</span><span class="sc">-</span>ppp,ggg]</span>
+<span id="cb104-25"><a href="#cb104-25" aria-hidden="true" tabindex="-1"></a>  mu_estim<span class="ot">=</span>mu_fits[<span class="fu">nrow</span>(al_fits)<span class="sc">+</span><span class="dv">1</span><span class="sc">-</span>ppp,ggg]</span>
+<span id="cb104-26"><a href="#cb104-26" aria-hidden="true" tabindex="-1"></a>  virusParams<span class="ot">=</span><span class="fu">c</span>(al_estim,be_estim,mu_estim)</span>
+<span id="cb104-27"><a href="#cb104-27" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb104-28"><a href="#cb104-28" aria-hidden="true" tabindex="-1"></a>  <span class="co"># returns vector of epidemic probabilities for different inoculum states (see ms)</span></span>
+<span id="cb104-29"><a href="#cb104-29" aria-hidden="true" tabindex="-1"></a>  numVars <span class="ot">&lt;-</span> ((numInsects<span class="sc">+</span><span class="dv">1</span>)<span class="sc">*</span><span class="dv">3</span>)<span class="sc">-</span><span class="dv">1</span> <span class="co"># insects per plant number no. inoculum states</span></span>
+<span id="cb104-30"><a href="#cb104-30" aria-hidden="true" tabindex="-1"></a>  qm_out<span class="ot">=</span><span class="fu">calculate_epidemic_probability</span>(numInsects,interval_ind,localParams,virusParams)</span>
+<span id="cb104-31"><a href="#cb104-31" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb104-32"><a href="#cb104-32" aria-hidden="true" tabindex="-1"></a>  result_vec_byPl_PT[ppp,ggg]<span class="ot">=</span>qm_out[<span class="dv">1</span>] <span class="co"># storing epi prob for state: inoculum=single infected plant</span></span>
+<span id="cb104-33"><a href="#cb104-33" aria-hidden="true" tabindex="-1"></a>  result_vec_byIns_PT[ppp,ggg]<span class="ot">=</span>qm_out[(numVars<span class="sc">-</span>(numInsects<span class="dv">-1</span>))] <span class="co"># storingfor state: single infected insect</span></span>
+<span id="cb104-34"><a href="#cb104-34" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb104-35"><a href="#cb104-35" aria-hidden="true" tabindex="-1"></a> }</span>
+<span id="cb104-36"><a href="#cb104-36" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb104-37"><a href="#cb104-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb104-38"><a href="#cb104-38" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb104-39"><a href="#cb104-39" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Load precomputed object for CRAN</span></span>
+<span id="cb104-40"><a href="#cb104-40" aria-hidden="true" tabindex="-1"></a>  result_vec_byPl_PT <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">system.file</span>(<span class="st">&quot;extdata&quot;</span>, <span class="st">&quot;result_vec_byPl_PT.rds&quot;</span>, <span class="at">package =</span> <span class="st">&quot;EpiPvr&quot;</span>))</span>
+<span id="cb104-41"><a href="#cb104-41" aria-hidden="true" tabindex="-1"></a>  result_vec_byIns_PT <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">system.file</span>(<span class="st">&quot;extdata&quot;</span>, <span class="st">&quot;result_vec_byIns_PT.rds&quot;</span>, <span class="at">package =</span> <span class="st">&quot;EpiPvr&quot;</span>))</span>
+<span id="cb104-42"><a href="#cb104-42" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<pre><code>#&gt; [1] &quot;nChains1&quot;
+#&gt; [1] &quot;nChains2&quot;
+#&gt; [1] &quot;nChains3&quot;
+#&gt; [1] &quot;nChains4&quot;</code></pre>
+<div class="sourceCode" id="cb106"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb106-1"><a href="#cb106-1" aria-hidden="true" tabindex="-1"></a><span class="co"># now run the epidemic probability calculator</span></span>
+<span id="cb106-2"><a href="#cb106-2" aria-hidden="true" tabindex="-1"></a><span class="co"># runtime for a single parameter set is fast</span></span>
+<span id="cb106-3"><a href="#cb106-3" aria-hidden="true" tabindex="-1"></a><span class="co"># runtime for a MCMC chains (potentially very many parameter sets) may take substantial time</span></span>
+<span id="cb106-4"><a href="#cb106-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb106-5"><a href="#cb106-5" aria-hidden="true" tabindex="-1"></a><span class="co"># data wrangling the set of epidemic probabilities from the chains</span></span>
+<span id="cb106-6"><a href="#cb106-6" aria-hidden="true" tabindex="-1"></a>data_table_Pl<span class="ot">=</span><span class="fu">array</span>(<span class="fu">rep</span>(<span class="dv">0</span>,<span class="dv">3</span>), <span class="at">dim=</span><span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">1</span>))</span>
+<span id="cb106-7"><a href="#cb106-7" aria-hidden="true" tabindex="-1"></a>data_table_Ins<span class="ot">=</span><span class="fu">array</span>(<span class="fu">rep</span>(<span class="dv">0</span>,<span class="dv">3</span>), <span class="at">dim=</span><span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">1</span>))</span>
+<span id="cb106-8"><a href="#cb106-8" aria-hidden="true" tabindex="-1"></a>target_A1A2<span class="ot">=</span><span class="fu">array</span>(<span class="fu">rep</span>(<span class="dv">0</span>,<span class="dv">2</span><span class="sc">*</span>runsPrag<span class="sc">*</span>nChains), <span class="at">dim=</span><span class="fu">c</span>(<span class="dv">2</span>,runsPrag<span class="sc">*</span>nChains))</span>
+<span id="cb106-9"><a href="#cb106-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb106-10"><a href="#cb106-10" aria-hidden="true" tabindex="-1"></a>target_A1<span class="ot">=</span><span class="fu">array</span>(<span class="fu">rep</span>(<span class="dv">0</span>,runsPrag<span class="sc">*</span>nChains), <span class="at">dim=</span><span class="fu">c</span>(runsPrag, nChains))</span>
+<span id="cb106-11"><a href="#cb106-11" aria-hidden="true" tabindex="-1"></a>target_A2<span class="ot">=</span>target_A1</span>
+<span id="cb106-12"><a href="#cb106-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (gg <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>nChains){</span>
+<span id="cb106-13"><a href="#cb106-13" aria-hidden="true" tabindex="-1"></a> target_A1[,gg]<span class="ot">=</span><span class="fu">t</span>(result_vec_byPl_PT[,gg])</span>
+<span id="cb106-14"><a href="#cb106-14" aria-hidden="true" tabindex="-1"></a> target_A2[,gg]<span class="ot">=</span><span class="fu">t</span>(result_vec_byIns_PT[,gg])</span>
+<span id="cb106-15"><a href="#cb106-15" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb106-16"><a href="#cb106-16" aria-hidden="true" tabindex="-1"></a>target_A1A2<span class="ot">=</span><span class="fu">rbind</span>(<span class="fu">as.vector</span>(target_A1),<span class="fu">as.vector</span>(target_A2))</span>
+<span id="cb106-17"><a href="#cb106-17" aria-hidden="true" tabindex="-1"></a><span class="co"># ensure at least ~20 data points for each of 4 chains</span></span>
+<span id="cb106-18"><a href="#cb106-18" aria-hidden="true" tabindex="-1"></a>ts<span class="ot">=</span>posterior<span class="sc">::</span><span class="fu">summarize_draws</span>(posterior<span class="sc">::</span><span class="fu">as_draws</span>(<span class="fu">t</span>(target_A1A2))) </span>
+<span id="cb106-19"><a href="#cb106-19" aria-hidden="true" tabindex="-1"></a>data_table_Pl<span class="ot">=</span><span class="fu">c</span>(ts[<span class="dv">1</span>,]<span class="sc">$</span>median,ts[<span class="dv">1</span>,]<span class="sc">$</span>q5,ts[<span class="dv">1</span>,]<span class="sc">$</span>q95)</span>
+<span id="cb106-20"><a href="#cb106-20" aria-hidden="true" tabindex="-1"></a>data_table_Ins<span class="ot">=</span><span class="fu">c</span>(ts[<span class="dv">2</span>,]<span class="sc">$</span>median,ts[<span class="dv">2</span>,]<span class="sc">$</span>q5,ts[<span class="dv">2</span>,]<span class="sc">$</span>q95)</span>
+<span id="cb106-21"><a href="#cb106-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb106-22"><a href="#cb106-22" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(target_A1A2[<span class="dv">1</span>,]))</span></code></pre></div>
+<pre><code>#&gt; [1] 0.9922785 0.9903904 0.9924311 0.9924553 0.9899436 0.9908326</code></pre>
+<div class="sourceCode" id="cb108"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb108-1"><a href="#cb108-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">head</span>(target_A1A2[<span class="dv">2</span>,]))</span></code></pre></div>
+<pre><code>#&gt; [1] 0.9169592 0.8627879 0.9209993 0.9219654 0.9388406 0.9462078</code></pre>
+<div class="sourceCode" id="cb110"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb110-1"><a href="#cb110-1" aria-hidden="true" tabindex="-1"></a><span class="co"># nb default summarize_draws 90% interval - please adjust for 95%</span></span>
+<span id="cb110-2"><a href="#cb110-2" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(data_table_Pl)<span class="ot">=</span><span class="fu">c</span>(<span class="st">&#39;50&#39;</span>,<span class="st">&#39;5&#39;</span>,<span class="st">&#39;95&#39;</span>)</span>
+<span id="cb110-3"><a href="#cb110-3" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(data_table_Pl)</span></code></pre></div>
+<pre><code>#&gt;        50         5        95 
+#&gt; 0.9908183 0.9853185 0.9937999</code></pre>
+<div class="sourceCode" id="cb112"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb112-1"><a href="#cb112-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(data_table_Ins)<span class="ot">=</span><span class="fu">c</span>(<span class="st">&#39;50&#39;</span>,<span class="st">&#39;5&#39;</span>,<span class="st">&#39;95&#39;</span>)</span>
+<span id="cb112-2"><a href="#cb112-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(data_table_Ins)</span></code></pre></div>
+<pre><code>#&gt;        50         5        95 
+#&gt; 0.9258639 0.8703072 0.9534720</code></pre>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

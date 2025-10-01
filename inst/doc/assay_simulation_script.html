@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="R. Donnelly" />
+
+<meta name="date" content="2025-09-24" />
+
+<title>Using the EpiPvr package to create access period data</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Using the EpiPvr package to create access
+period data</h1>
+<h4 class="author">R. Donnelly</h4>
+<h4 class="date">2025-09-24</h4>
+
+
+
+<div id="r-markdown" class="section level2">
+<h2>R Markdown</h2>
+<p>This vignette illustrates the use of the AP_assay_simulator.R
+function in the EpiPvr package. The function randomly simulates
+experimental access period data. Common access period experiments
+involve cohorts of insects that are provided access to an infected
+source plant for a set period (Tx), they are then moved to a healthy
+test plant for a set period (Tz), and it is then determined whether or
+not the test plant became infected. Simulating this outcome requires a
+user to specify an acquisition rate, an inoculation rate and a insect
+recovery rate. It also requires that Tx and Ty be defined as well as the
+number of insects in a cohort and the number of experimental replicates
+of the entire procedure.</p>
+<p>In practice, results from these stochastic functions will vary
+between runs because of random sampling. We fix a seed
+(<code>set.seed(123)</code>) at the start of this vignette to ensure
+reproducibility for CRAN checks.</p>
+<p>The above is the simplest case and it applies to semi-persistently
+transmitted viruses (SPT). If a virus is instead persistently
+transmitted then there is also a latent progression rate to consider (ie
+the rate that a virus-exposed insect becomes infectious). In addition
+for PT viruses the cohort of insects will often be provided an
+intermediate access period on a healthy plant (Ty).</p>
+<p>Therefore in order to simulate experimental data we must pass the
+above assay structure to AP_assay_simulator.R. This is set out below
+first for PT viruses then for SPT viruses.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># EXAMPLE OF PT VIRUS # EXAMPLE OF PT VIRUS # EXAMPLE OF PT VIRUS # EXAMPLE OF PT VIRUS </span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>virusType<span class="ot">=</span><span class="st">&quot;PT&quot;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># set assay structure</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>nReps<span class="ot">=</span><span class="dv">30</span> <span class="co"># number of reps</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>numWF<span class="ot">=</span><span class="dv">20</span> <span class="co"># number of insects in cohorts</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># virus/insect rates per hr</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>alrate<span class="ot">=</span><span class="fl">0.1</span> <span class="co"># acquisition rate</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>berate<span class="ot">=</span><span class="dv">1</span> <span class="co"># inoculation rate</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>gamrate<span class="ot">=</span><span class="fl">0.5</span> <span class="co"># latency progression rate  (NA if SPT virus)</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>murate<span class="ot">=</span><span class="fl">0.01</span> <span class="co"># virus clearance rate</span></span></code></pre></div>
+<p>Note that while subassays of the experiment follow the above
+description, in addition they involve performing groups of reps for
+variable durations of one of acquisition access, inoculation access, or
+latent access. Experiments will typically conduct all 3 sub-assays
+(acquisition varying-, latent period varying-, inoculation varying-,
+sub-assays). In what follows we define the variable durations for each
+sub-assay.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>AAP_lens<span class="ot">=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="fl">1.5</span>,<span class="fl">1.75</span>,<span class="dv">2</span>,<span class="fl">2.25</span>,<span class="fl">2.5</span>,<span class="dv">3</span>,<span class="dv">4</span>); <span class="co"># variable duration vectors, hours AAP sub-assay</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>LAP_lens<span class="ot">=</span><span class="fu">c</span>(<span class="fl">0.5</span>,<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>,<span class="dv">5</span>,<span class="dv">6</span>,<span class="dv">7</span>,<span class="dv">8</span>);                                        <span class="co"># LAP sub-assay</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>IAP_lens<span class="ot">=</span><span class="fu">c</span>(<span class="dv">5</span>,<span class="dv">10</span>,<span class="dv">15</span>,<span class="dv">20</span>,<span class="dv">25</span>,<span class="dv">30</span>,<span class="dv">40</span>,<span class="dv">50</span>,<span class="dv">60</span>)<span class="sc">/</span><span class="dv">60</span>;                               <span class="co"># IAP sub-assay</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>AAP_Reps<span class="ot">=</span><span class="fu">rep</span>(nReps,<span class="fu">length</span>(AAP_lens));  <span class="co"># vectors for number of replicates</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>LAP_Reps<span class="ot">=</span><span class="fu">rep</span>(nReps,<span class="fu">length</span>(LAP_lens));</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>IAP_Reps<span class="ot">=</span><span class="fu">rep</span>(nReps,<span class="fu">length</span>(IAP_lens));</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>AAP_Infs_zeros<span class="ot">=</span><span class="fu">rep</span>(<span class="dv">0</span>,<span class="fu">length</span>(AAP_lens));  <span class="co"># vectors for num infected test plants-initially 0</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>LAP_Infs_zeros<span class="ot">=</span><span class="fu">rep</span>(<span class="dv">0</span>,<span class="fu">length</span>(LAP_lens));</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>IAP_Infs_zeros<span class="ot">=</span><span class="fu">rep</span>(<span class="dv">0</span>,<span class="fu">length</span>(IAP_lens));</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>AAPinput<span class="ot">=</span><span class="fu">rbind</span>(AAP_lens, AAP_Reps, AAP_Infs_zeros)  <span class="co"># group structural vectors for input</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>LAPinput<span class="ot">=</span><span class="fu">rbind</span>(LAP_lens, LAP_Reps, LAP_Infs_zeros)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>IAPinput<span class="ot">=</span><span class="fu">rbind</span>(IAP_lens, IAP_Reps, IAP_Infs_zeros)</span></code></pre></div>
+<p>While in sub-assays a particular part of the access sequence is
+varied, nevertheless in a given rep cohorts will follow the same
+sequence: access to infected source plant, access to intermediate
+healthy plant, access to healthy test plant. We must therefore also
+define the fixed periods (e.g. in the acquisition varying sub-assay the
+first period of the sequence is varied but the other two periods will be
+fixed). Note that we encode the index corresponding to the varied part
+with -1 so that this part is ignored.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># default durations of acquisition, latent and inoculation periods</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>T_A<span class="ot">=</span><span class="dv">2</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>T_L<span class="ot">=</span><span class="fl">0.5</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>T_I<span class="ot">=</span><span class="dv">1</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Place &#39;-1&#39; in the varied assay component</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>AAPfixedComponent<span class="ot">=</span><span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>,T_L,T_I)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>LAPfixedComponent<span class="ot">=</span><span class="fu">c</span>(T_A,<span class="sc">-</span><span class="dv">1</span>,T_I)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>IAPfixedComponent<span class="ot">=</span><span class="fu">c</span>(T_A,T_L,<span class="sc">-</span><span class="dv">1</span>)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>ddur_mat<span class="ot">=</span><span class="fu">rbind</span>(AAPfixedComponent,LAPfixedComponent,IAPfixedComponent)</span></code></pre></div>
+<p>When we pass the required input structure the simulation populates
+the third row of the acquisition varying input sub-assay - that
+corresponding to the number of infected test plants. It does this by
+simulating the timing of events based on exponential distributions and
+the above declared rate parameters.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># simulate and hence populate the number of infected test plants in the AAP subassay</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>assay1<span class="ot">=</span><span class="fu">AP_assay_simulator</span>(AAPinput,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>                          AAPfixedComponent,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>                          numWF, <span class="fu">c</span>(alrate,berate,gamrate,murate),<span class="at">isVerbose=</span><span class="dv">0</span>,<span class="st">&#39;PT&#39;</span>)  </span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co"># simulate and hence populate the number of infected test plants in the LAP subassay</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>assay2<span class="ot">=</span><span class="fu">AP_assay_simulator</span>(LAPinput,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>                          LAPfixedComponent,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>                          numWF, <span class="fu">c</span>(alrate,berate,gamrate,murate),<span class="at">isVerbose=</span><span class="dv">0</span>,<span class="st">&#39;PT&#39;</span>) </span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co"># simulate and hence populate the number of infected test plants in the IAP subassay</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>assay3<span class="ot">=</span><span class="fu">AP_assay_simulator</span>(IAPinput,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>                          IAPfixedComponent,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>                          numWF, <span class="fu">c</span>(alrate,berate,gamrate,murate),<span class="at">isVerbose=</span><span class="dv">0</span>,<span class="st">&#39;PT&#39;</span>) </span></code></pre></div>
+<p>We combine the dataset elements together in a AP experimental dataset
+list. Users who wish to run the estimate_virus_parameters functions must
+ensure that their dataset corresponds to this format.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>ap_data_sim<span class="ot">=</span><span class="fu">list</span>(<span class="at">d_AAP=</span>assay1,      <span class="co"># AAP sub-assay structure </span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>                 <span class="at">d_LAP=</span>assay2,      <span class="co"># LAP sub-assay structure  (OMIT IF SPT VIRUS) </span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>                 <span class="at">d_IAP=</span>assay3,      <span class="co"># IAP sub-assay structure </span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>                 <span class="at">d_durations=</span>ddur_mat,  <span class="co"># fixed durations</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>                 <span class="at">d_vectorspp=</span>numWF,     <span class="co"># insects in a cohort</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>                 <span class="at">d_virusType=</span>virusType) <span class="co"># virus code - element of {&#39;SPT&#39;,&#39;PT&#39;}</span></span></code></pre></div>
+<p>Finally the AP experimental dataset format includes attributes
+corresponding to virus rates. Note that users can input -1 when the rate
+is not known - as will be the case with empirical data.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Adding virus parameters as attributes nb. -1 indicates unknown virus parameters</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">attr</span>(ap_data_sim, <span class="st">&quot;alpha&quot;</span>) <span class="ot">&lt;-</span> alrate <span class="co"># acquisition rate</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">attr</span>(ap_data_sim, <span class="st">&quot;beta&quot;</span>) <span class="ot">&lt;-</span> berate  <span class="co"># inocualation rate</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.na</span>(gamrate)) {</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">attr</span>(ap_data_sim, <span class="st">&quot;gamma&quot;</span>) <span class="ot">&lt;-</span> gamrate  <span class="co"># latent progression rate(OMIT IF SPT VIRUS) </span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="fu">attr</span>(ap_data_sim, <span class="st">&quot;mu&quot;</span>) <span class="ot">&lt;-</span> murate  <span class="co"># insect recovery rate rate</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(ap_data_sim)</span></code></pre></div>
+<pre><code>## $d_AAP
+##       [,1] [,2]  [,3] [,4]  [,5] [,6] [,7] [,8]
+## T_vec    1  1.5  1.75    2  2.25  2.5    3    4
+## R_vec   30 30.0 30.00   30 30.00 30.0   30   30
+## I_vec   15 14.0 19.00   22 26.00 28.0   28   29
+## 
+## $d_LAP
+##       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9]
+## T_vec  0.5    1    2    3    4    5    6    7    8
+## R_vec 30.0   30   30   30   30   30   30   30   30
+## I_vec 22.0   25   28   25   27   23   26   25   24
+## 
+## $d_IAP
+##              [,1]       [,2]  [,3]       [,4]       [,5] [,6]       [,7]
+## T_vec  0.08333333  0.1666667  0.25  0.3333333  0.4166667  0.5  0.6666667
+## R_vec 30.00000000 30.0000000 30.00 30.0000000 30.0000000 30.0 30.0000000
+## I_vec  2.00000000  9.0000000  9.00 16.0000000 18.0000000 17.0 18.0000000
+##             [,8] [,9]
+## T_vec  0.8333333    1
+## R_vec 30.0000000   30
+## I_vec 24.0000000   23
+## 
+## $d_durations
+##                   [,1] [,2] [,3]
+## AAPfixedComponent   -1  0.5    1
+## LAPfixedComponent    2 -1.0    1
+## IAPfixedComponent    2  0.5   -1
+## 
+## $d_vectorspp
+## [1] 20
+## 
+## $d_virusType
+## [1] &quot;PT&quot;
+## 
+## attr(,&quot;alpha&quot;)
+## [1] 0.1
+## attr(,&quot;beta&quot;)
+## [1] 1
+## attr(,&quot;gamma&quot;)
+## [1] 0.5
+## attr(,&quot;mu&quot;)
+## [1] 0.01</code></pre>
+</div>
+<div id="including-plots" class="section level2">
+<h2>Including Plots</h2>
+<p>One can visualise the datasets that have been generated.</p>
+<p><img src="data:image/png;base64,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" /><!-- --><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASAAAAEgCAMAAAAjXV6yAAAAY1BMVEUAAAAAADoAAGYAOpAAZrY6AAA6ADo6AGY6ZmY6ZrY6kNtmAABmADpmZjpmtrZmtv+QOgCQZgCQkGaQ2/+2ZgC2Zjq225C2/7a2///bkDrb/7bb////tmb/25D//7b//9v///9lSvUXAAAACXBIWXMAAA7DAAAOwwHHb6hkAAAK30lEQVR4nO2dC3fjthGFr9d2m1jb2M2ybVhTsv7/r4wAEKQo83FHBDQjEd85obG7V5jxBATxGFA4FmaBtgPWgbYD1oG2A9aBtgPWgbYD1oG2A9aBtgPWgbYD1oG2A9aBtgPWgbYD1oG2A9aBtgPWgbYD1oG2A9aBtgPWgbYD1oG2A9aBtgPWgbYD1oG2A9aBtgPWgbYD1oG2A9aBtgPWgbYD1oG2A9aBtgPWgbYD1oG2A9aBtgPWgbYD1oG2A9aBtgPWgbYD1oG/Hnbo+PGXrkfGQFdq8OauT7/UfDEJYuHr48X/rJ8/tXwxCWLhsHv3P5tyiw1ALHx9vPmfVWlBA9CVGrgmVJc+aAj6on+UlfZzAbQdsA60HbAO+uLpFnv+rN7UXLEJutJpiHgaAx12JUIDEAvuMe8GiXUZBw1ALLiBogtQGSgOQSzEFlQGikPQlUIfVONdzxmLoC/6gWIZSF8AbQesg1g4/Axtp3TSQxALMUDlMT8E4UfVL7mWgeIAxEJsQYUh0HbAOuiLbojYlDvsAnSlMIQ+7F7UfDEJYqEs2o+DWIiL9uUxPwRdKczC9q+lExqAvrh/LXOx70DbAetA2wHroC+WRfsx0JXKov0oiIWyaD8OYqEs2o+DWCiL9uOgK5VF+1HQF8ui/RjQdsA68NdTD11WFMeBv55GPyVA4yD8qEue9ASIhdKCxkHi6u4GeYC+PsInV91itF1tIBdWKTof2q42EAvTTONpu9pALIy7GteZE9/a2kAsjIdZbmRXG8iFTYppKm1XG4iF3Zm68hS7TpiwOgtdFe0BLUxXHdKblUM7QAuTVYccdsXQ9oPQzeZv1QeBFWaFtk8Lk1UH3m7GzoquOLEHTHVgzdLCK6DrTewAVR3ZMMDXKIeuVma/Al78rH9qTCmrbh4IahTfjLRcVK/fN8PLzMxWVN0C4GuE2DStllTrk9DCqxmmXj8gqW4RsBVCbpsWByE3lfeqsDU9tUFN26VgbxzIbdPiIOQCdEUL4vuGNY90jNqerZI2FoTkYlDXB8WMzyW7oF3hlfSnZ6ukbQUhu1omfIqB9oVXTnz+e2OZr5I2FYTJ3h+EkT8xvvBKmokq21DSpoJw1Xrr9+qGf2J84ZU041XiuHDvjVcjDtBUHhq+/5FzhVfSjFWJeKVtBeHaFjS5aJ/hKbaqSsQrW0feWywHWGUF8UpXcb2tW1Q3ZeB6MzgKYxyF9cyzu2dxe5q2ey1Ya+a6p5h/8dT+dSlCdTxuN3nuDmc+ZAFn1/X10MIwMl56Ad7Z+HluqhH/y0Oi2ukqgjB00ksp0mdd+cxkFTIHxKRpn3QdQcgFiGtBkDmgBGRCLkDHLol6rg+CzAElIBOSAermbJOdFY65+6BEQCZkA8RVZ2FreQnIhJlm84ZBcqFKdflAcqFKdflAcqFKdflAcqFKdflAcqFKdflAcqFKdfmAXOi2k+u170um7WoDubB6/ty/vhyrVdnAtF1tIBa6wbTLBF43nKbtagOx0AXIHde46tz8FjLtT/fWYefevFBusQnhaT729GvtgQTarjZILlSpLh8QC9O8qpS2qw3EwjSvKqXtagOhMNWrSmm72kAsTHPqmbarDZILVarLB+TCcup5Qcifep7Zo6btagOxkDj1TCzt03a1gVjIpAi1+4XbbEHUJMPN1rYaIPLUczWfJ0Pb1QZiIXvisMbbNgNE496JWwI0x2nAtMkAxXusDBQnhNXzZ/1CJCp6yERyu0AsdAPFxr3L9Zp9ny2sSbuB4v6ff/n/bmBXG4iFLgHRLXmUAE0JXbdSvc3fYvqJ5KnAFcLqxT3J5h5iZCL5PYDkwiOdSH4XILnwyCaS3wdILjxuugWRWa5UIvl9gORCD5VIfhcguVClunzgCqFvHitf+U/b1QZyYfvOiXUvtaftagOx8OsjdMDrvjaCtqsNxMKS3bEgjC3oquUOuV1tIBeGXY2VXzxC29UGYmGaE1G0XW2QXKhSXT6QXKhSXT6QXKhSXT6QXDhfywYW7W9sVxuIhWWguCAsacCzwpIGvCgsacArhSrV5QNyYTmSuSAsRzLnheVI5oKQOpK56b154kjmtvfml49kbnhnlaPszS+w9RZ0useeP6u5mca29+bDt4XPH/rZ8t58/L75MpufELoe2AWoDBQnhLEFcVvPG0wkb/ug6zYOt7Em7XvgdckdD92CbmtXG4iF1KL9lierzKL9hier1KI9M9W4G4QBohbticmq0GgyYRalWE60oMRGaaGNABGT1cRGaaGRAC1PVhMbpYVWApQI2igtLAHSUI7L1y13XGl0tbC0IA3lNfI00EZp4YMF6J5AX0xx2ufxQFdKctrn8UAspDnt83ggFtIkcT4eiIU0p30eD3SlJKd9Hg/EQrLvP3owoO2AdaDtgHXQF93r7dbuiz0e6EphlbB00hcgFuKCc3nMD0EsxC2L3ANFv/fIrmiTw3rXOXDp3dw3Np+DWLhRC/r6OPVyNfnrNNzc2b28j/vCFDfT5N5Z24Ezb27RB4X3NHLLlj4ncFnWfg8zUWXI4ZWdJUBfvOFTrKHM1M//ZgK0/wfr88oA3RDq9fCnX5zqg5of/9uR3dqaW+xs2zQ71L6jc4gKUO2mRuSXEjXiewSxwLyyPREN1UfT+YBhjY96+rqWu38VtQR0pZstBHH71r5n4QLkHWfe0it5QkQQC+wbyVdTk91F6w7xVQQhQERXHZ4N3BMiAoE2CaJxBNWC+G/yDi1IdqtAoE2BrAcgc5JPKu4Zs6IPko/Br6O9c8hWTk41Gnr2UgnmOQGEH/X8t0FsGPhrO1ovE/nvwF/5fm5zwF9LgCaBv5YATQJ/LQGaBP5aAjQJ/LXsGk4CbQesA20HrANtB6wDbQesA20HrANtB6wDbQesA20HrANtB6wDbQesA20HrANtB6wDbQesA20HrANtB6wDbQesA20HrANtB6wDbQesg/wmzjfYq3ZnvH3bzCCRajotpXkX5HclzgRDysrGOQvQ4ee/wp5A+Dv3dt1eNxmgGya/fQf5TZwFqP7x35Ah0f7dICYlQC7Tsk22bP+uSyipgac/n375UJwuh59/uu2nyufkuPTk5/+HnbuQvXLY/bE7z9bZv7o/vzlhuBk7gU9ttv6FYH2AXBsJKZcXLcglNjU4C5C/91xCs5OHX/k9HIp0KfWHXVeRZ//q0/fD68KDOgj8/wBh3u8FWPFZkj5AlT8z8Hbs+6DQS4eGVJ0H6K09Zuz+KQYoJOk0TvY2yNr0SWPt5T2oQznBXjHWVrBMF6A2Ns7p9ikW3xnnf4/mPEDdm5zQByiEpI3Bec/k/yFeuvbm61kdIaz8PEEXoLPE1WFuXT0eoJPed+rDAMV/ZgIUzhbdSx/U9s++fxkGaLwFdb/29S0o2F91/gQrPksSgxF7ZNe7DgPUJnj3nUvokl3YGoz2QZIArRslYMVnSWIw4k/Xm16kr4ZDJu47B54/T3dF34IOu1M/5cJ28RQjA+T/n8gSxy/Bis+StB3yb91T59RNX+b3tuMgn4fzx1kf9PTL3SDVt3FQ+P3jCZbpFtSsPuGFNR9WZ/97dhPIbiEnTf4jXMhuISf/yX8+Etkt3DnQdsA60HbAOtB2wDrQdsA60HbAOtB2wDrQdsA60HbAOtB2wDrQdsA60HbAOtB2wDrQdsA60HbAOtB2wDrQdsA60HbAOtB2wDrQdsA60HbAOn8DeOd7NOjqJM0AAAAASUVORK5CYII=" /><!-- --><img src="data:image/png;base64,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" /><!-- --></p>
+<p>See below for an illustration of how to create the corresponding data
+for an SPT virus. Note there is no latent period varying sub-assay for
+SPT viruses, and since there is no significant latent period expected,
+the latent progression rate is set to NA.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># EXAMPLE OF SPT VIRUS # EXAMPLE OF SPT VIRUS # EXAMPLE OF SPT VIRUS  </span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>virusType<span class="ot">=</span><span class="st">&quot;SPT&quot;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>nReps<span class="ot">=</span><span class="dv">30</span> <span class="co"># number of reps</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>numWF<span class="ot">=</span><span class="dv">20</span> <span class="co"># number of insects in cohorts</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co"># virus rates per hr</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>alrate<span class="ot">=</span><span class="fl">0.1</span> <span class="co"># acquisition rate</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>berate<span class="ot">=</span><span class="dv">1</span> <span class="co"># inoculation rate</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>gamrate<span class="ot">=</span><span class="cn">NA</span> <span class="co"># latency progression rate</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>murate<span class="ot">=</span><span class="dv">1</span> <span class="co"># virus clearance rate</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>AAP_lens<span class="ot">=</span><span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">3</span>,<span class="fl">3.5</span>,<span class="dv">4</span>,<span class="fl">4.5</span>,<span class="dv">5</span>,<span class="dv">6</span>,<span class="dv">8</span>); <span class="co"># hours</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>IAP_lens<span class="ot">=</span><span class="fu">c</span>(<span class="dv">5</span>,<span class="dv">10</span>,<span class="dv">15</span>,<span class="dv">20</span>,<span class="dv">25</span>,<span class="dv">30</span>,<span class="dv">40</span>,<span class="dv">50</span>,<span class="dv">60</span>)<span class="sc">/</span><span class="dv">60</span>; <span class="co"># hours</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>AAP_Reps<span class="ot">=</span><span class="fu">rep</span>(nReps,<span class="fu">length</span>(AAP_lens)); </span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>IAP_Reps<span class="ot">=</span><span class="fu">rep</span>(nReps,<span class="fu">length</span>(IAP_lens));</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>AAP_Infs_zeros<span class="ot">=</span><span class="fu">rep</span>(<span class="dv">0</span>,<span class="fu">length</span>(AAP_lens)); </span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>IAP_Infs_zeros<span class="ot">=</span><span class="fu">rep</span>(<span class="dv">0</span>,<span class="fu">length</span>(IAP_lens));</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>AAPinput<span class="ot">=</span><span class="fu">rbind</span>(AAP_lens, AAP_Reps, AAP_Infs_zeros)</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>IAPinput<span class="ot">=</span><span class="fu">rbind</span>(IAP_lens, IAP_Reps, IAP_Infs_zeros)</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a><span class="co"># default durations of acquisition and inoculation periods </span></span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>T_A<span class="ot">=</span><span class="dv">4</span></span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>T_I<span class="ot">=</span><span class="dv">6</span></span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a><span class="co"># Place &#39;-1&#39; in active assay component</span></span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>AAPfixedComponent<span class="ot">=</span><span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>,<span class="dv">0</span>,T_I) <span class="co"># 0 hours for LAP fixed duration since SPT virus</span></span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>IAPfixedComponent<span class="ot">=</span><span class="fu">c</span>(T_A,<span class="dv">0</span>,<span class="sc">-</span><span class="dv">1</span>)</span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a>assay1<span class="ot">=</span><span class="fu">AP_assay_simulator</span>(AAPinput,</span>
+<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a>                          AAPfixedComponent,</span>
+<span id="cb9-36"><a href="#cb9-36" aria-hidden="true" tabindex="-1"></a>                          numWF, <span class="fu">c</span>(alrate,berate,gamrate,murate),<span class="at">isVerbose=</span><span class="dv">0</span>,virusType)  </span>
+<span id="cb9-37"><a href="#cb9-37" aria-hidden="true" tabindex="-1"></a>assay3<span class="ot">=</span><span class="fu">AP_assay_simulator</span>(IAPinput,</span>
+<span id="cb9-38"><a href="#cb9-38" aria-hidden="true" tabindex="-1"></a>                          IAPfixedComponent,</span>
+<span id="cb9-39"><a href="#cb9-39" aria-hidden="true" tabindex="-1"></a>                          numWF, <span class="fu">c</span>(alrate,berate,gamrate,murate),<span class="at">isVerbose=</span><span class="dv">0</span>,virusType) </span>
+<span id="cb9-40"><a href="#cb9-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-41"><a href="#cb9-41" aria-hidden="true" tabindex="-1"></a><span class="co"># dataset format for SPT does not include LAP</span></span>
+<span id="cb9-42"><a href="#cb9-42" aria-hidden="true" tabindex="-1"></a>ddur_mat<span class="ot">=</span><span class="fu">rbind</span>(AAPfixedComponent[<span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">3</span>)],IAPfixedComponent[<span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">3</span>)])</span>
+<span id="cb9-43"><a href="#cb9-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-44"><a href="#cb9-44" aria-hidden="true" tabindex="-1"></a>ap_data_sim<span class="ot">=</span><span class="fu">list</span>(<span class="at">d_AAP=</span>assay1,</span>
+<span id="cb9-45"><a href="#cb9-45" aria-hidden="true" tabindex="-1"></a>                 <span class="at">d_IAP=</span>assay3,</span>
+<span id="cb9-46"><a href="#cb9-46" aria-hidden="true" tabindex="-1"></a>                 <span class="at">d_durations=</span>ddur_mat,</span>
+<span id="cb9-47"><a href="#cb9-47" aria-hidden="true" tabindex="-1"></a>                 <span class="at">d_vectorspp=</span>numWF,</span>
+<span id="cb9-48"><a href="#cb9-48" aria-hidden="true" tabindex="-1"></a>                 <span class="at">d_virusType=</span>virusType)</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Adding virus parameters as attributes nb. -1 indicates unknown virus parameters</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co"># note that dataset format does not include gamma atttibute for SPT virus</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">attr</span>(ap_data_sim, <span class="st">&quot;alpha&quot;</span>) <span class="ot">&lt;-</span> alrate </span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="fu">attr</span>(ap_data_sim, <span class="st">&quot;beta&quot;</span>) <span class="ot">&lt;-</span> berate </span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="fu">attr</span>(ap_data_sim, <span class="st">&quot;mu&quot;</span>) <span class="ot">&lt;-</span> murate </span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(ap_data_sim)</span></code></pre></div>
+<pre><code>## $d_AAP
+##       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8]
+## T_vec    2    3  3.5    4  4.5    5    6    8
+## R_vec   30   30 30.0   30 30.0   30   30   30
+## I_vec   19   19 20.0   21 17.0   19   13   20
+## 
+## $d_IAP
+##              [,1]       [,2]  [,3]       [,4]       [,5] [,6]       [,7]
+## T_vec  0.08333333  0.1666667  0.25  0.3333333  0.4166667  0.5  0.6666667
+## R_vec 30.00000000 30.0000000 30.00 30.0000000 30.0000000 30.0 30.0000000
+## I_vec  3.00000000  9.0000000  8.00 10.0000000 10.0000000 12.0 14.0000000
+##             [,8] [,9]
+## T_vec  0.8333333    1
+## R_vec 30.0000000   30
+## I_vec 22.0000000   18
+## 
+## $d_durations
+##      [,1] [,2]
+## [1,]   -1    6
+## [2,]    4   -1
+## 
+## $d_vectorspp
+## [1] 20
+## 
+## $d_virusType
+## [1] &quot;SPT&quot;
+## 
+## attr(,&quot;alpha&quot;)
+## [1] 0.1
+## attr(,&quot;beta&quot;)
+## [1] 1
+## attr(,&quot;mu&quot;)
+## [1] 1</code></pre>
+</div>
+<div id="including-plots-1" class="section level2">
+<h2>Including Plots</h2>
+<p>Plotting the simulated dataset.</p>
+<p><img src="data:image/png;base64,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" /><!-- --><img src="data:image/png;base64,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" /><!-- --></p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
